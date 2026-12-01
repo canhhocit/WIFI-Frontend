@@ -50,6 +50,12 @@ import {
   MacBlacklistDto,
   CreateBlacklistRequest,
   AccessLogRetentionDto,
+  OpenSearchStatusDto,
+  OpenSearchSyncResultDto,
+  LogArchiveBatchDto,
+  ArchiveConfigDto,
+  UpdateArchiveConfigRequest,
+  ArchiveRunResultDto,
   GovernmentReportDto,
   GovernmentReportHistoryDto,
   SubmitReportRequest,
@@ -747,15 +753,87 @@ export const adminApi = {
   },
 
   // Legal 12-Month Access Logs
-  searchAccessLogs: (params: { clientMac?: string; locationId?: number; startDate?: string; endDate?: string; page?: number; size?: number }) => {
+  searchAccessLogs: (params: { clientMac?: string; locationId?: number; startDate?: string; endDate?: string; source?: string; page?: number; size?: number }) => {
     const sp = new URLSearchParams();
     if (params.clientMac) sp.append('clientMac', params.clientMac);
     if (params.locationId) sp.append('locationId', params.locationId.toString());
     if (params.startDate) sp.append('startDate', params.startDate);
     if (params.endDate) sp.append('endDate', params.endDate);
+    if (params.source) sp.append('source', params.source);
     if (params.page !== undefined) sp.append('page', params.page.toString());
     if (params.size !== undefined) sp.append('size', params.size.toString());
     return request<PageResponse<AccessLogRetentionDto>>(`/v1/admin/access-logs?${sp.toString()}`);
+  },
+
+  getOpenSearchStatus: () => {
+    return request<OpenSearchStatusDto>('/v1/admin/access-logs/opensearch/status');
+  },
+
+  syncAccessLogsToOpenSearch: () => {
+    return request<OpenSearchSyncResultDto>('/v1/admin/access-logs/opensearch/sync', {
+      method: 'POST',
+    });
+  },
+
+  // Monthly Log Archiving (ZIP -> MinIO -> Clean DB)
+  listArchives: (params: { archiveType?: string; status?: string; page?: number; size?: number } = {}) => {
+    const sp = new URLSearchParams();
+    if (params.archiveType) sp.append('archiveType', params.archiveType);
+    if (params.status) sp.append('status', params.status);
+    if (params.page !== undefined) sp.append('page', params.page.toString());
+    if (params.size !== undefined) sp.append('size', params.size.toString());
+    return request<PageResponse<LogArchiveBatchDto>>(`/v1/admin/archives?${sp.toString()}`);
+  },
+
+  getArchiveConfig: () => {
+    return request<ArchiveConfigDto>('/v1/admin/archives/config');
+  },
+
+  updateArchiveConfig: (data: UpdateArchiveConfigRequest) => {
+    return request<ArchiveConfigDto>('/v1/admin/archives/config', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  resetArchiveConfigOverrides: () => {
+    return request<ArchiveConfigDto>('/v1/admin/archives/config/overrides', {
+      method: 'DELETE',
+    });
+  },
+
+  runArchiveNow: (params: { archiveType?: string; hotDaysOverride?: number } = {}) => {
+    const sp = new URLSearchParams();
+    if (params.archiveType) sp.append('archiveType', params.archiveType);
+    if (params.hotDaysOverride !== undefined) sp.append('hotDaysOverride', params.hotDaysOverride.toString());
+    return request<ArchiveRunResultDto>(`/v1/admin/archives/run?${sp.toString()}`, {
+      method: 'POST',
+    });
+  },
+
+  downloadArchiveZip: async (id: number, fallbackFilename = `archive_${id}.zip`) => {
+    const token = localStorage.getItem('admin_token');
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api';
+    const res = await fetch(`${baseUrl}/v1/admin/archives/${id}/download`, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+    if (!res.ok) {
+      throw new Error('Không thể tải xuống gói lưu trữ ZIP từ MinIO');
+    }
+    const cd = res.headers.get('Content-Disposition') || '';
+    const match = cd.match(/filename="?([^"]+)"?/);
+    const filename = match?.[1] || fallbackFilename;
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
   },
 
   // Government Administrative Reports (Sở TT&TT / UBND TP Hải Phòng)

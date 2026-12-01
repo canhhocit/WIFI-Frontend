@@ -1008,6 +1008,89 @@ export interface AccessLogRetentionDto {
   createdAt: string;
 }
 
+export interface OpenSearchStatusDto {
+  enabled: boolean;
+  reachable: boolean;
+  endpoint: string;
+  indexPrefix: string;
+  clusterStatus: string;
+  indexedDocumentCount: number;
+  retentionDays: number;
+  message: string;
+}
+
+export interface OpenSearchSyncResultDto {
+  enabled: boolean;
+  totalScanned: number;
+  totalIndexed: number;
+  message: string;
+}
+
+export interface LogArchiveBatchDto {
+  id: number;
+  archiveType: 'ACCESS_LOG' | 'GATEWAY_TX' | 'AUDIT_EVENT' | 'GUEST_SESSION' | string;
+  archiveTypeLabel: string;
+  periodKey: string;
+  cutoffAt: string;
+  windowStart?: string;
+  windowEnd?: string;
+  recordCount: number;
+  zipSizeBytes: number;
+  storageType: string;
+  bucketName?: string;
+  objectKey: string;
+  checksumSha256?: string;
+  retainedUntil: string;
+  status: 'COMPLETED' | 'EXPIRED_PURGED' | string;
+  triggeredBy: string;
+  createdAt: string;
+  purgedAt?: string;
+}
+
+export interface ArchiveConfigDto {
+  enabled: boolean;
+  cron: string;
+  purgeExpiredCron: string;
+  batchSize: number;
+  minioActive: boolean;
+  accessLogHotDays: number;
+  accessLogMinioDays: number;
+  gatewayTxHotDays: number;
+  gatewayTxMinioDays: number;
+  auditEventHotDays: number;
+  auditEventMinioDays: number;
+  guestSessionHotDays: number;
+  guestSessionMinioDays: number;
+  rememberedDeviceGraceDays: number;
+  portalTemplateMaxVersions: number;
+  sources: Record<string, string>;
+  tableCounts: Record<string, number>;
+}
+
+export interface UpdateArchiveConfigRequest {
+  enabled?: boolean;
+  accessLogHotDays?: number;
+  accessLogMinioDays?: number;
+  gatewayTxHotDays?: number;
+  gatewayTxMinioDays?: number;
+  auditEventHotDays?: number;
+  auditEventMinioDays?: number;
+  guestSessionHotDays?: number;
+  guestSessionMinioDays?: number;
+  rememberedDeviceGraceDays?: number;
+  portalTemplateMaxVersions?: number;
+}
+
+export interface ArchiveRunResultDto {
+  executedAt: string;
+  triggeredBy: string;
+  createdBatches: LogArchiveBatchDto[];
+  deletedRememberedDevices: number;
+  deletedTemplateVersions: number;
+  purgedExpiredMinioArchives: number;
+  summaryMessage: string;
+}
+
 export interface RadiusClientDto {
   id: number;
   clientName: string;

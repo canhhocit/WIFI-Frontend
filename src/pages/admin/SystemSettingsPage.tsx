@@ -25,6 +25,17 @@ const FRIENDLY_NAMES: Record<string, { title: string; unit?: string }> = {
   'security.admin.lockout_duration_minutes': { title: 'Thời gian tạm khóa tài khoản cán bộ', unit: 'phút' },
   'telco.otp.default_gateway': { title: 'Đầu mối cổng gửi OTP SMS Brandname', unit: 'Nhà mạng' },
   'gateway.health_check_interval_seconds': { title: 'Chu kỳ kiểm tra trạng thái trạm phát Gateway', unit: 'giây' },
+  'archive.enabled': { title: 'Bật tự động nén lịch sử cuối tháng lên MinIO', unit: 'true/false' },
+  'archive.access_log.hot_days': { title: 'Số ngày giữ nóng Nhật ký truy cập trong DB', unit: 'ngày' },
+  'archive.access_log.minio_days': { title: 'Số ngày lưu ZIP Nhật ký truy cập trên MinIO', unit: 'ngày' },
+  'archive.gateway_tx.hot_days': { title: 'Số ngày giữ nóng Giao dịch Gateway trong DB', unit: 'ngày' },
+  'archive.gateway_tx.minio_days': { title: 'Số ngày lưu ZIP Giao dịch Gateway trên MinIO', unit: 'ngày' },
+  'archive.audit_event.hot_days': { title: 'Số ngày giữ nóng Nhật ký kiểm toán trong DB', unit: 'ngày' },
+  'archive.audit_event.minio_days': { title: 'Số ngày lưu ZIP Nhật ký kiểm toán trên MinIO', unit: 'ngày' },
+  'archive.guest_session.hot_days': { title: 'Số ngày giữ nóng Phiên truy cập trong DB', unit: 'ngày' },
+  'archive.guest_session.minio_days': { title: 'Số ngày lưu ZIP Phiên truy cập trên MinIO', unit: 'ngày' },
+  'archive.remembered_device.grace_days': { title: 'Số ngày ân hạn trước khi xóa thiết bị nhớ OTP hết hạn', unit: 'ngày' },
+  'archive.portal_template.max_versions': { title: 'Số phiên bản giao diện Cổng chào giữ tối đa', unit: 'phiên bản' },
 };
 
 export const SystemSettingsPage: React.FC = () => {
