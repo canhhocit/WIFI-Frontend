@@ -128,6 +128,92 @@ export const SessionsPage: React.FC = () => {
     });
   };
 
+  const renderSessionStatusBadge = (sess: GuestSessionDto, size: 'sm' | 'md' = 'sm') => {
+    const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs';
+
+    if (sess.status === 'AUTHORIZED') {
+      return (
+        <span className={`inline-flex items-center font-medium rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-300/80 ${sizeClasses}`}>
+          <span className="w-1.5 h-1.5 mr-1.5 rounded-xs bg-emerald-600 animate-pulse"></span>
+          Đang kết nối
+        </span>
+      );
+    }
+
+    if (sess.status === 'PENDING') {
+      return (
+        <span className={`inline-flex items-center font-medium rounded-sm bg-amber-50 text-amber-800 border border-amber-300/80 ${sizeClasses}`}>
+          <span className="w-1.5 h-1.5 mr-1.5 rounded-xs bg-amber-600"></span>
+          Đang chờ
+        </span>
+      );
+    }
+
+    if (sess.status === 'REVOKED') {
+      return (
+        <span className={`inline-flex items-center font-medium rounded-sm bg-rose-50 text-rose-800 border border-rose-300/80 ${sizeClasses}`}>
+          <span className="w-1.5 h-1.5 mr-1.5 rounded-xs bg-rose-600"></span>
+          Đã ngắt
+        </span>
+      );
+    }
+
+    if (sess.status === 'EXPIRED') {
+      const reason = sess.revokeReason || '';
+      const isReauth = reason.includes('Đăng nhập') || reason.includes('RE_AUTH') || reason.includes('thay thế');
+      const isLeft = reason.includes('rời mạng') || reason.includes('NOT_FOUND') || reason.includes('ngắt');
+      const isIdle = reason.includes('Không phát sinh') || reason.includes('IDLE') || reason.includes('giờ chờ');
+
+      if (isReauth) {
+        return (
+          <span className={`inline-flex items-center font-medium rounded-sm bg-blue-50 text-blue-700 border border-blue-200 ${sizeClasses}`} title="Thiết bị đã kết nối phiên mới thay thế">
+            <span className="w-1.5 h-1.5 mr-1.5 rounded-xs bg-blue-600"></span>
+            Đăng nhập lại
+          </span>
+        );
+      }
+      if (isLeft) {
+        return (
+          <span className={`inline-flex items-center font-medium rounded-sm bg-slate-100 text-slate-700 border border-slate-300 ${sizeClasses}`} title="Thiết bị đã ngắt Wi-Fi hoặc rời khỏi điểm phát sóng">
+            <span className="w-1.5 h-1.5 mr-1.5 rounded-xs bg-slate-500"></span>
+            Đã rời mạng
+          </span>
+        );
+      }
+      if (isIdle) {
+        return (
+          <span className={`inline-flex items-center font-medium rounded-sm bg-amber-50 text-amber-700 border border-amber-300 ${sizeClasses}`} title="Không phát sinh lưu lượng quá thời gian chờ">
+            <span className="w-1.5 h-1.5 mr-1.5 rounded-xs bg-amber-600"></span>
+            Quá giờ chờ
+          </span>
+        );
+      }
+
+      // Check if session ended early before initial expiresAt
+      const endedEarly = sess.revokedAt && sess.expiresAt
+        ? new Date(sess.revokedAt).getTime() < new Date(sess.expiresAt).getTime() - 60000
+        : false;
+
+      if (endedEarly) {
+        return (
+          <span className={`inline-flex items-center font-medium rounded-sm bg-slate-100 text-slate-700 border border-slate-300 ${sizeClasses}`} title="Phiên kết thúc sớm trước hạn tối đa">
+            <span className="w-1.5 h-1.5 mr-1.5 rounded-xs bg-slate-500"></span>
+            Đã rời mạng
+          </span>
+        );
+      }
+
+      return (
+        <span className={`inline-flex items-center font-medium rounded-sm bg-slate-100 text-slate-700 border border-slate-300 ${sizeClasses}`}>
+          <span className="w-1.5 h-1.5 mr-1.5 rounded-xs bg-slate-500"></span>
+          Đã hết hạn
+        </span>
+      );
+    }
+
+    return <StatusBadge status={sess.status} size={size} />;
+  };
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Title */}
@@ -274,13 +360,22 @@ export const SessionsPage: React.FC = () => {
                       )}
                     </td>
                     <td className="py-3 px-4">
-                      <StatusBadge status={sess.status} />
+                      {renderSessionStatusBadge(sess)}
                     </td>
                     <td className="py-3 px-4 text-slate-500 font-mono text-[11px]">
                       {formatDate(sess.createdAt)}
                     </td>
-                    <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">
-                      {formatDate(sess.expiresAt)}
+                    <td className="py-3 px-4 font-mono text-[11px]">
+                      {sess.status === 'EXPIRED' && sess.revokedAt && new Date(sess.revokedAt).getTime() < new Date(sess.expiresAt || '').getTime() - 60000 ? (
+                        <div>
+                          <span className="text-slate-800 font-semibold block">{formatDate(sess.revokedAt)}</span>
+                          <span className="text-[10px] text-slate-400 block font-sans">
+                            Đóng lúc · Hạn: {new Date(sess.expiresAt || '').toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-600">{formatDate(sess.expiresAt)}</span>
+                      )}
                     </td>
                     <td className="py-2.5 px-4 text-right space-x-1 whitespace-nowrap">
                       <button
@@ -340,7 +435,7 @@ export const SessionsPage: React.FC = () => {
               <div>
                 <span className="text-slate-500 block text-[10px] uppercase font-bold tracking-wider">Trạng thái</span>
                 <div className="mt-1">
-                  <StatusBadge status={detailSession.status} size="md" />
+                  {renderSessionStatusBadge(detailSession, 'md')}
                 </div>
               </div>
               <div>
@@ -371,8 +466,17 @@ export const SessionsPage: React.FC = () => {
                 <span className="font-mono text-slate-700">{formatDate(detailSession.authorizedAt || detailSession.createdAt)}</span>
               </div>
               <div className="p-2.5 bg-slate-50 rounded-sm border border-slate-200">
-                <span className="text-slate-500 block text-[10px] uppercase font-bold">Thời gian hết hạn</span>
-                <span className="font-mono text-slate-700">{formatDate(detailSession.expiresAt)}</span>
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                  {detailSession.status === 'EXPIRED' && detailSession.revokedAt ? 'Thời gian kết thúc' : 'Thời gian hết hạn'}
+                </span>
+                <span className="font-mono text-slate-700 font-semibold">
+                  {formatDate(detailSession.revokedAt || detailSession.expiresAt)}
+                </span>
+                {detailSession.status === 'EXPIRED' && detailSession.revokedAt && detailSession.expiresAt && (
+                  <span className="text-[10px] text-slate-400 block mt-0.5">
+                    Hạn tối đa ban đầu: {formatDate(detailSession.expiresAt)}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -384,9 +488,15 @@ export const SessionsPage: React.FC = () => {
             </div>
 
             {detailSession.revokeReason && (
-              <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-sm text-rose-800">
-                <span className="font-bold block text-xs">Lý do ngắt kết nối:</span>
-                <p className="mt-0.5 text-xs">{detailSession.revokeReason}</p>
+              <div className={`p-2.5 rounded-sm border text-xs ${
+                detailSession.status === 'REVOKED'
+                  ? 'bg-rose-50 border-rose-200 text-rose-800'
+                  : 'bg-blue-50 border-blue-200 text-blue-900'
+              }`}>
+                <span className="font-bold block text-xs">
+                  {detailSession.status === 'REVOKED' ? 'Lý do cán bộ ngắt kết nối:' : 'Lý do kết thúc phiên:'}
+                </span>
+                <p className="mt-0.5 text-xs font-medium">{detailSession.revokeReason}</p>
               </div>
             )}
 

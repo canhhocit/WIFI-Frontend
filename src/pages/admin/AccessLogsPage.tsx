@@ -193,7 +193,11 @@ export const AccessLogsPage: React.FC = () => {
         hotDaysOverride: parsedOverride,
       });
       setNotice({ type: 'ok', text: res.summaryMessage });
-      await Promise.all([loadArchives(0), loadLogs(0)]);
+      await Promise.all([
+        loadArchives(0),
+        loadLogs(0),
+        adminApi.getArchiveConfig().then(setArchiveConfig).catch(() => null),
+      ]);
     } catch (err: any) {
       setNotice({ type: 'err', text: err?.message || 'Lỗi khi chạy nén dữ liệu lên MinIO' });
     } finally {
@@ -371,7 +375,7 @@ export const AccessLogsPage: React.FC = () => {
           }`}
         >
           <Database className="w-4 h-4" />
-          Dữ liệu nóng trên CSDL
+          Tra cứu trực tiếp
         </button>
         <button
           onClick={() => setActiveTab('archives')}
@@ -382,7 +386,7 @@ export const AccessLogsPage: React.FC = () => {
           }`}
         >
           <Archive className="w-4 h-4" />
-          Kho Nén ZIP MinIO (Định kỳ cuối tháng)
+          Kho lưu trữ ZIP (12 tháng)
         </button>
       </div>
 
@@ -406,35 +410,31 @@ export const AccessLogsPage: React.FC = () => {
 
       {activeTab === 'hot' ? (
         <>
-          {/* OpenSearch Status Banner */}
-          {openSearchStatus && (
+          {/* Trạng thái hệ thống tra cứu nhanh */}
+          {openSearchStatus && openSearchStatus.enabled && (
             <div className="bg-white px-4 py-2.5 rounded-sm border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
                 <span
                   className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-semibold border ${
                     openSearchStatus.reachable
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : openSearchStatus.enabled
-                        ? 'bg-amber-50 text-amber-700 border-amber-200'
-                        : 'bg-gray-100 text-gray-600 border-gray-300'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
                   }`}
                 >
-                  OpenSearch: {openSearchStatus.clusterStatus}
+                  {openSearchStatus.reachable ? 'Tra cứu nhanh: Sẵn sàng' : 'Tra cứu nhanh: Tạm gián đoạn'}
                 </span>
                 <span className="text-gray-600">
-                  {openSearchStatus.enabled
-                    ? `${openSearchStatus.indexedDocumentCount.toLocaleString('vi-VN')} bản ghi đã lập chỉ mục (${openSearchStatus.indexPrefix}-* · ${openSearchStatus.endpoint})`
-                    : openSearchStatus.message}
+                  {openSearchStatus.indexedDocumentCount.toLocaleString('vi-VN')} bản ghi đã đồng bộ
                 </span>
               </div>
-              {canManageArchive && openSearchStatus.enabled && (
+              {canManageArchive && (
                 <button
                   onClick={handleSyncOpenSearch}
                   disabled={syncingOpenSearch}
                   className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-800 text-white rounded-sm hover:bg-slate-900 disabled:bg-gray-300 font-medium"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${syncingOpenSearch ? 'animate-spin' : ''}`} />
-                  {syncingOpenSearch ? 'Đang đồng bộ OpenSearch...' : 'Đồng bộ DB -> OpenSearch'}
+                  {syncingOpenSearch ? 'Đang đồng bộ...' : 'Đồng bộ dữ liệu tra cứu'}
                 </button>
               )}
             </div>
@@ -443,7 +443,7 @@ export const AccessLogsPage: React.FC = () => {
           {/* Filters Form */}
           <form
             onSubmit={handleSearch}
-            className="bg-white p-4 rounded-sm border border-gray-200 shadow-sm grid grid-cols-1 md:grid-cols-6 gap-3 text-xs"
+            className="bg-white p-4 rounded-sm border border-gray-200 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 text-xs"
           >
             <div>
               <label className="block font-medium text-gray-700 mb-1">Địa chỉ MAC</label>
@@ -490,23 +490,6 @@ export const AccessLogsPage: React.FC = () => {
                 onChange={(e) => setEndDate(e.target.value)}
                 className="w-full px-3 py-1.5 border border-gray-300 rounded-sm"
               />
-            </div>
-
-            <div>
-              <label className="block font-medium text-gray-700 mb-1">Nguồn tra cứu</label>
-              <select
-                value={querySource}
-                onChange={(e) => {
-                  const val = e.target.value as 'AUTO' | 'DB' | 'OPENSEARCH';
-                  setQuerySource(val);
-                  loadLogs(0, pageSize, val);
-                }}
-                className="w-full px-3 py-1.5 border border-gray-300 rounded-sm bg-white"
-              >
-                <option value="AUTO">Tự động (OpenSearch / DB)</option>
-                <option value="DB">PostgreSQL (Dữ liệu nóng)</option>
-                <option value="OPENSEARCH">OpenSearch (Lịch sử 12 tháng)</option>
-              </select>
             </div>
 
             <div className="flex items-end gap-2">
@@ -581,7 +564,22 @@ export const AccessLogsPage: React.FC = () => {
                           <div className="font-mono text-indigo-700 font-semibold">
                             {new Date(log.retainedUntil).toLocaleDateString('vi-VN')}
                           </div>
-                          <div className="text-[10px] text-emerald-600 font-medium">Hợp chuẩn 12 tháng</div>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="text-[10px] text-emerald-600 font-medium">Hợp chuẩn 12 tháng</span>
+                            <span
+                              className={`text-[10px] px-1.5 py-0.2 rounded font-medium ${
+                                log.dataSource === 'MINIO'
+                                  ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                  : 'bg-gray-100 text-gray-600 border border-gray-200'
+                              }`}
+                            >
+                              {log.dataSource === 'MINIO'
+                                ? 'MinIO'
+                                : log.dataSource === 'OPENSEARCH'
+                                  ? 'Tra cứu nhanh'
+                                  : 'DB'}
+                            </span>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -613,41 +611,41 @@ export const AccessLogsPage: React.FC = () => {
               <div className="bg-white p-3 rounded-sm border border-gray-200 shadow-sm">
                 <div className="text-gray-500 mb-1 flex items-center gap-1">
                   <HardDrive className="w-3.5 h-3.5 text-indigo-600" />
-                  Đích lưu trữ
+                  Nơi lưu trữ
                 </div>
                 <div className="font-bold text-gray-900">
-                  {archiveConfig.minioActive ? 'MinIO S3' : 'Local Disk'}
+                  {archiveConfig.minioActive ? 'Kho lưu trữ dự phòng' : 'Ổ đĩa máy chủ'}
                 </div>
-                <div className="text-[10px] text-gray-500 mt-0.5 font-mono">
-                  Cron: {archiveConfig.cron}
+                <div className="text-[11px] text-gray-500 mt-0.5">
+                  {archiveConfig.enabled ? 'Tự động đóng gói cuối tháng' : 'Đang tạm tắt tự động'}
                 </div>
               </div>
               <div className="bg-white p-3 rounded-sm border border-gray-200 shadow-sm">
-                <div className="text-gray-500 mb-1">Nhật ký 12 tháng (DB)</div>
+                <div className="text-gray-500 mb-1">Nhật ký truy cập</div>
                 <div className="font-bold text-gray-900">{archiveConfig.tableCounts?.accessLogs ?? 0} dòng</div>
-                <div className="text-[10px] text-indigo-600 mt-0.5">
-                  Nóng {archiveConfig.accessLogHotDays}d · MinIO {archiveConfig.accessLogMinioDays}d
+                <div className="text-[11px] text-indigo-600 mt-0.5">
+                  Trực tiếp {archiveConfig.accessLogHotDays} ngày · Lưu ZIP {archiveConfig.accessLogMinioDays} ngày
                 </div>
               </div>
               <div className="bg-white p-3 rounded-sm border border-gray-200 shadow-sm">
-                <div className="text-gray-500 mb-1">Phiên truy cập (DB)</div>
+                <div className="text-gray-500 mb-1">Phiên truy cập</div>
                 <div className="font-bold text-gray-900">{archiveConfig.tableCounts?.guestSessions ?? 0} dòng</div>
-                <div className="text-[10px] text-indigo-600 mt-0.5">
-                  Nóng {archiveConfig.guestSessionHotDays}d · MinIO {archiveConfig.guestSessionMinioDays}d
+                <div className="text-[11px] text-indigo-600 mt-0.5">
+                  Trực tiếp {archiveConfig.guestSessionHotDays} ngày · Lưu ZIP {archiveConfig.guestSessionMinioDays} ngày
                 </div>
               </div>
               <div className="bg-white p-3 rounded-sm border border-gray-200 shadow-sm">
-                <div className="text-gray-500 mb-1">Giao dịch Gateway (DB)</div>
+                <div className="text-gray-500 mb-1">Giao dịch thiết bị</div>
                 <div className="font-bold text-gray-900">{archiveConfig.tableCounts?.gatewayTransactions ?? 0} dòng</div>
-                <div className="text-[10px] text-indigo-600 mt-0.5">
-                  Nóng {archiveConfig.gatewayTxHotDays}d · MinIO {archiveConfig.gatewayTxMinioDays}d
+                <div className="text-[11px] text-indigo-600 mt-0.5">
+                  Trực tiếp {archiveConfig.gatewayTxHotDays} ngày · Lưu ZIP {archiveConfig.gatewayTxMinioDays} ngày
                 </div>
               </div>
               <div className="bg-white p-3 rounded-sm border border-gray-200 shadow-sm">
-                <div className="text-gray-500 mb-1">Kiểm toán Admin (DB)</div>
+                <div className="text-gray-500 mb-1">Thao tác quản trị</div>
                 <div className="font-bold text-gray-900">{archiveConfig.tableCounts?.auditEvents ?? 0} dòng</div>
-                <div className="text-[10px] text-indigo-600 mt-0.5">
-                  Nóng {archiveConfig.auditEventHotDays}d · MinIO {archiveConfig.auditEventMinioDays}d
+                <div className="text-[11px] text-indigo-600 mt-0.5">
+                  Trực tiếp {archiveConfig.auditEventHotDays} ngày · Lưu ZIP {archiveConfig.auditEventMinioDays} ngày
                 </div>
               </div>
             </div>
@@ -656,7 +654,7 @@ export const AccessLogsPage: React.FC = () => {
           {/* Filter + Manual Run Bar */}
           <div className="bg-white p-3 rounded-sm border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-medium text-gray-700">Loại dữ liệu:</span>
+              <span className="font-medium text-gray-700">Lọc danh sách:</span>
               <select
                 value={archiveTypeFilter}
                 onChange={(e) => {
@@ -666,11 +664,11 @@ export const AccessLogsPage: React.FC = () => {
                 }}
                 className="px-3 py-1.5 border border-gray-300 rounded-sm bg-white"
               >
-                <option value="ALL">-- Tất cả gói nén --</option>
-                <option value="ACCESS_LOG">Nhật ký truy cập (ACCESS_LOG)</option>
-                <option value="GUEST_SESSION">Phiên truy cập (GUEST_SESSION)</option>
-                <option value="GATEWAY_TX">Giao dịch Gateway (GATEWAY_TX)</option>
-                <option value="AUDIT_EVENT">Nhật ký kiểm toán (AUDIT_EVENT)</option>
+                <option value="ALL">Tất cả gói lưu trữ</option>
+                <option value="ACCESS_LOG">Nhật ký truy cập</option>
+                <option value="GUEST_SESSION">Phiên truy cập</option>
+                <option value="GATEWAY_TX">Giao dịch thiết bị</option>
+                <option value="AUDIT_EVENT">Thao tác quản trị</option>
               </select>
             </div>
 
@@ -681,19 +679,20 @@ export const AccessLogsPage: React.FC = () => {
                   onChange={(e) => setTestRunType(e.target.value)}
                   className="px-2.5 py-1.5 border border-gray-300 rounded-sm bg-white"
                 >
-                  <option value="ALL">Chạy tất cả (ALL)</option>
+                  <option value="ALL">Đóng gói tất cả</option>
                   <option value="ACCESS_LOG">Chỉ Nhật ký truy cập</option>
                   <option value="GUEST_SESSION">Chỉ Phiên truy cập</option>
-                  <option value="GATEWAY_TX">Chỉ Giao dịch Gateway</option>
-                  <option value="AUDIT_EVENT">Chỉ Nhật ký kiểm toán</option>
+                  <option value="GATEWAY_TX">Chỉ Giao dịch thiết bị</option>
+                  <option value="AUDIT_EVENT">Chỉ Thao tác quản trị</option>
                 </select>
                 <input
                   type="number"
                   min={0}
-                  placeholder="Số ngày giữ nóng test (để trống = cấu hình)"
+                  title="Để trống sẽ dùng số ngày theo cài đặt. Nhập 0 để nén toàn bộ dữ liệu hiện có."
+                  placeholder="Giữ lại số ngày (0 = nén hết)"
                   value={testHotDaysOverride}
                   onChange={(e) => setTestHotDaysOverride(e.target.value)}
-                  className="w-60 px-2.5 py-1.5 border border-gray-300 rounded-sm"
+                  className="w-52 px-2.5 py-1.5 border border-gray-300 rounded-sm"
                 />
                 <button
                   onClick={handleRunArchiveNow}
@@ -701,7 +700,7 @@ export const AccessLogsPage: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-sm hover:bg-indigo-700 disabled:bg-gray-300 font-medium shadow-sm"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  {runningArchive ? 'Đang nén & đẩy MinIO...' : 'Chạy nén & dọn ngay'}
+                  {runningArchive ? 'Đang đóng gói...' : 'Đóng gói ZIP ngay'}
                 </button>
               </div>
             )}
@@ -714,10 +713,10 @@ export const AccessLogsPage: React.FC = () => {
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider">Loại dữ liệu / Kỳ</th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider">Tệp lưu trữ (MinIO Object Key)</th>
-                    <th className="px-4 py-3 text-right font-medium text-gray-500 uppercase tracking-wider">Số dòng / Size ZIP</th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider">Ngày nén / Tác nhân</th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider">Bảo lưu đến</th>
+                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider">Tên gói lưu trữ</th>
+                    <th className="px-4 py-3 text-right font-medium text-gray-500 uppercase tracking-wider">Số dòng / Dung lượng</th>
+                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider">Ngày đóng gói</th>
+                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider">Lưu đến ngày</th>
                     <th className="px-4 py-3 text-center font-medium text-gray-500 uppercase tracking-wider">Trạng thái</th>
                     <th className="px-4 py-3 text-center font-medium text-gray-500 uppercase tracking-wider">Thao tác</th>
                   </tr>
@@ -727,13 +726,13 @@ export const AccessLogsPage: React.FC = () => {
                     <tr>
                       <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
                         <RefreshCw className="w-5 h-5 animate-spin mx-auto text-indigo-600 mb-1" />
-                        Đang tải danh sách gói nén trên MinIO...
+                        Đang tải danh sách gói lưu trữ...
                       </td>
                     </tr>
                   ) : archives.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
-                        Chưa có gói nén ZIP nào được tạo. Hệ thống tự động chạy cuối tháng hoặc bấm &ldquo;Chạy nén &amp; dọn ngay&rdquo; để kiểm thử.
+                        Chưa có gói lưu trữ nào. Hệ thống sẽ tự động đóng gói vào cuối tháng.
                       </td>
                     </tr>
                   ) : (
@@ -741,15 +740,11 @@ export const AccessLogsPage: React.FC = () => {
                       <tr key={b.id} className="hover:bg-gray-50">
                         <td className="px-4 py-3">
                           <div className="font-semibold text-gray-900">{b.archiveTypeLabel}</div>
-                          <div className="font-mono text-[11px] text-gray-500">
-                            Kỳ: {b.periodKey} ({b.archiveType})
-                          </div>
+                          <div className="text-[11px] text-gray-500">Kỳ: {b.periodKey}</div>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="font-mono text-[11px] text-gray-800 break-all">{b.objectKey}</div>
-                          <div className="text-[10px] text-gray-400 font-mono">
-                            {b.storageType} · {b.bucketName || 'N/A'}
-                            {b.checksumSha256 ? ` · SHA256:${b.checksumSha256.slice(0, 12)}...` : ''}
+                          <div className="font-mono text-[11px] text-gray-800 break-all">
+                            {b.objectKey.split('/').pop() || b.objectKey}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right font-mono">
@@ -758,7 +753,6 @@ export const AccessLogsPage: React.FC = () => {
                         </td>
                         <td className="px-4 py-3 text-gray-600">
                           <div>{new Date(b.createdAt).toLocaleString('vi-VN')}</div>
-                          <div className="text-[10px] text-gray-400">Bởi: {b.triggeredBy}</div>
                         </td>
                         <td className="px-4 py-3 font-mono text-indigo-700">
                           {new Date(b.retainedUntil).toLocaleDateString('vi-VN')}
@@ -771,7 +765,7 @@ export const AccessLogsPage: React.FC = () => {
                                 : 'bg-gray-100 text-gray-600 border-gray-300'
                             }`}
                           >
-                            {b.status === 'COMPLETED' ? 'Đang lưu MinIO' : 'Đã hết hạn xóa'}
+                            {b.status === 'COMPLETED' ? 'Sẵn sàng tải' : 'Đã hết hạn'}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-center">
@@ -816,7 +810,7 @@ export const AccessLogsPage: React.FC = () => {
           <div className="bg-white rounded-sm border border-gray-200 shadow-xl w-full max-w-2xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
               <h3 className="text-sm font-bold text-gray-900">
-                Cấu hình Số Ngày Giữ Nóng DB &amp; Bảo Lưu ZIP trên MinIO
+                Cài đặt thời gian lưu trữ dữ liệu
               </h3>
               <button onClick={() => setShowConfigModal(false)} className="text-gray-400 hover:text-gray-700">
                 <X className="w-4 h-4" />
@@ -825,9 +819,9 @@ export const AccessLogsPage: React.FC = () => {
             <form onSubmit={handleSaveConfig} className="p-5 space-y-4 text-xs max-h-[80vh] overflow-y-auto">
               <div className="flex items-center justify-between p-3 bg-indigo-50/60 border border-indigo-100 rounded-sm">
                 <div>
-                  <div className="font-semibold text-gray-900">Bật tự động chạy cuối tháng ({archiveConfig.cron})</div>
+                  <div className="font-semibold text-gray-900">Tự động đóng gói vào cuối tháng</div>
                   <div className="text-[11px] text-gray-600">
-                    Lưu tại bảng <span className="font-mono">system_settings</span> ghi đè lên biến môi trường <span className="font-mono">ENV</span> (không cần restart server).
+                    Hệ thống tự động nén dữ liệu cũ thành file ZIP và dọn bớt dữ liệu trực tiếp định kỳ.
                   </div>
                 </div>
                 <input
@@ -841,8 +835,7 @@ export const AccessLogsPage: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-medium text-gray-700 mb-1">
-                    Nhật ký 12 tháng — Giữ nóng DB (ngày)
-                    <span className="ml-1 text-[10px] text-indigo-600">[{archiveConfig.sources?.accessLogHotDays || 'ENV'}]</span>
+                    Nhật ký truy cập — Giữ trực tiếp (ngày)
                   </label>
                   <input
                     type="number"
@@ -854,8 +847,7 @@ export const AccessLogsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-medium text-gray-700 mb-1">
-                    Nhật ký 12 tháng — Bảo lưu ZIP MinIO (ngày)
-                    <span className="ml-1 text-[10px] text-indigo-600">[{archiveConfig.sources?.accessLogMinioDays || 'ENV'}]</span>
+                    Nhật ký truy cập — Lưu file ZIP (ngày)
                   </label>
                   <input
                     type="number"
@@ -868,8 +860,7 @@ export const AccessLogsPage: React.FC = () => {
 
                 <div>
                   <label className="block font-medium text-gray-700 mb-1">
-                    Phiên truy cập — Giữ nóng DB (ngày)
-                    <span className="ml-1 text-[10px] text-indigo-600">[{archiveConfig.sources?.guestSessionHotDays || 'ENV'}]</span>
+                    Phiên truy cập — Giữ trực tiếp (ngày)
                   </label>
                   <input
                     type="number"
@@ -881,8 +872,7 @@ export const AccessLogsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-medium text-gray-700 mb-1">
-                    Phiên truy cập — Bảo lưu ZIP MinIO (ngày)
-                    <span className="ml-1 text-[10px] text-indigo-600">[{archiveConfig.sources?.guestSessionMinioDays || 'ENV'}]</span>
+                    Phiên truy cập — Lưu file ZIP (ngày)
                   </label>
                   <input
                     type="number"
@@ -895,8 +885,7 @@ export const AccessLogsPage: React.FC = () => {
 
                 <div>
                   <label className="block font-medium text-gray-700 mb-1">
-                    Giao dịch Gateway — Giữ nóng DB (ngày)
-                    <span className="ml-1 text-[10px] text-indigo-600">[{archiveConfig.sources?.gatewayTxHotDays || 'ENV'}]</span>
+                    Giao dịch thiết bị — Giữ trực tiếp (ngày)
                   </label>
                   <input
                     type="number"
@@ -908,8 +897,7 @@ export const AccessLogsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-medium text-gray-700 mb-1">
-                    Giao dịch Gateway — Bảo lưu ZIP MinIO (ngày)
-                    <span className="ml-1 text-[10px] text-indigo-600">[{archiveConfig.sources?.gatewayTxMinioDays || 'ENV'}]</span>
+                    Giao dịch thiết bị — Lưu file ZIP (ngày)
                   </label>
                   <input
                     type="number"
@@ -922,8 +910,7 @@ export const AccessLogsPage: React.FC = () => {
 
                 <div>
                   <label className="block font-medium text-gray-700 mb-1">
-                    Nhật ký kiểm toán — Giữ nóng DB (ngày)
-                    <span className="ml-1 text-[10px] text-indigo-600">[{archiveConfig.sources?.auditEventHotDays || 'ENV'}]</span>
+                    Thao tác quản trị — Giữ trực tiếp (ngày)
                   </label>
                   <input
                     type="number"
@@ -935,8 +922,7 @@ export const AccessLogsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-medium text-gray-700 mb-1">
-                    Nhật ký kiểm toán — Bảo lưu ZIP MinIO (ngày)
-                    <span className="ml-1 text-[10px] text-indigo-600">[{archiveConfig.sources?.auditEventMinioDays || 'ENV'}]</span>
+                    Thao tác quản trị — Lưu file ZIP (ngày)
                   </label>
                   <input
                     type="number"

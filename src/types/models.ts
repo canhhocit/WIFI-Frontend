@@ -1006,6 +1006,7 @@ export interface AccessLogRetentionDto {
   terminationReason: string;
   retainedUntil: string;
   createdAt: string;
+  dataSource?: 'DB' | 'MINIO' | 'OPENSEARCH' | string;
 }
 
 export interface OpenSearchStatusDto {
