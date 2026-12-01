@@ -1,6 +1,6 @@
-// SIT branch — build Docker image, push Docker Hub, cập nhật GitOps → ArgoCD sync.
+// TẠM THỜI CHUYỂN LUỒNG DEPLOY SANG SERVER DC (.246) — ĐÃ COMMENT LUỒNG PUSH SERVER DEV (Docker Hub + GitOps/ArgoCD).
 // Repo: https://git.dnt.group/dev/manage-wifi/source-code/front-end.git
-// Jenkins job: Script Path = Jenkinsfile, branch = main (hoặc SIT)
+// Yêu cầu Jenkins Credential: 'dc-vm-ssh-wifi' (Username with password cho user 'amz' trên các VM DC)
 pipeline {
     agent any
 
@@ -11,20 +11,142 @@ pipeline {
         NAMESPACE       = 'manage-wifi'
         DOCKER_CLIENT_TIMEOUT = '300'
 
+        // Cấu hình Deploy DC (.246 -> VM dc-lb-01)
+        DC_JUMP_HOST    = '192.168.1.246'
+        DC_JUMP_PORT    = '5505'
+        DC_JUMP_USER    = 'amz'
+        DC_LB_HOST      = '192.168.130.10'
+        DC_PUBLIC_URL   = 'https://wifi-haiphong-uat.duckdns.org'
+
+        /* --- Tạm comment cấu hình GitOps server Dev ---
         GITOPS_CRED_ID  = 'gitlab-token'
         GITOPS_REPO     = 'git.dnt.group/k8s/k8s-gitops.git'
         GITOPS_BRANCH   = 'main'
         KUSTOMIZE_FILE  = 'apps/manage-wifi/frontend/overlays/sit/kustomization.yaml'
+        */
     }
 
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
-                echo "SIT build → ${DOCKER_IMAGE}:${IMAGE_TAG}-* | namespace=${NAMESPACE}"
+                echo "DC frontend build #${BUILD_NUMBER} → ${DC_JUMP_HOST} -> ${DC_LB_HOST}"
             }
         }
 
+        stage('Build Dist for DC') {
+            steps {
+                retry(2) {
+                    sh """
+                        export DOCKER_BUILDKIT=0
+                        docker build --pull=false --target builder \
+                            -t ${DOCKER_IMAGE}:dc-builder-${BUILD_NUMBER} \
+                            .
+                        rm -rf dc-dist dc-dist.tar.gz && mkdir -p dc-dist
+                        CID=\$(docker create ${DOCKER_IMAGE}:dc-builder-${BUILD_NUMBER})
+                        docker cp "\$CID:/app/dist/." dc-dist/
+                        docker rm "\$CID"
+                        tar -czf dc-dist.tar.gz -C dc-dist .
+                        ls -lh dc-dist.tar.gz
+                    """
+                }
+            }
+        }
+
+        stage('Deploy to DC (.246)') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dc-vm-ssh-wifi',
+                    usernameVariable: 'VM_USER',
+                    passwordVariable: 'VM_PASS'
+                )]) {
+                    sh '''
+                        set -eu
+                        REMOTE_TMP_TGZ="/tmp/dc_fe_${BUILD_NUMBER}.tar.gz"
+                        scp -P "${DC_JUMP_PORT}" -o BatchMode=yes -o StrictHostKeyChecking=no \
+                            dc-dist.tar.gz "${DC_JUMP_USER}@${DC_JUMP_HOST}:${REMOTE_TMP_TGZ}"
+
+                        export B64_PW
+                        B64_PW=$(printf '%s' "$VM_PASS" | base64 | tr -d '\\n')
+
+                        cat <<'PYEOF' | awk '{ gsub(/__B64PW__/, ENVIRON["B64_PW"]); gsub(/__VMUSER__/, ENVIRON["VM_USER"]); gsub(/__BUILD__/, ENVIRON["BUILD_NUMBER"]); gsub(/__TMPTGZ__/, "'"${REMOTE_TMP_TGZ}"'"); gsub(/__LBHOST__/, ENVIRON["DC_LB_HOST"]); print }' | ssh -T -p "${DC_JUMP_PORT}" -o BatchMode=yes -o StrictHostKeyChecking=no "${DC_JUMP_USER}@${DC_JUMP_HOST}" "python3 -"
+import base64, os, subprocess, sys, tempfile
+
+b64_pw = "__B64PW__"
+pw = base64.b64decode(b64_pw).decode("utf-8")
+vm_user = "__VMUSER__"
+build_num = "__BUILD__"
+jump_tgz = "__TMPTGZ__"
+lb_host = "__LBHOST__"
+
+fd, ap = tempfile.mkstemp(prefix="dc_ap_", suffix=".sh")
+os.write(fd, b'#!/bin/sh\\nprintf "%s\\n" "$DC_ASKPASS_PW"\\n')
+os.close(fd)
+os.chmod(ap, 0o700)
+env = os.environ.copy()
+env.update({"DC_ASKPASS_PW": pw, "SSH_ASKPASS": ap, "SSH_ASKPASS_REQUIRE": "force", "DISPLAY": "none"})
+
+def run_vm_ssh(host, script):
+    remote_entry = (
+        "IFS= read -r _B && _AP=$(mktemp) && "
+        "trap 'rm -f \\"$_AP\\"' EXIT && chmod 700 \\"$_AP\\" && "
+        "printf '#!/bin/sh\\\\nprintf %%s \\"%s\\" | base64 -d\\\\n' \\"$_B\\" > \\"$_AP\\" && "
+        "SUDO_ASKPASS=\\"$_AP\\" sudo -A bash -s"
+    )
+    res = subprocess.run(
+        ["ssh", "-T", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=10", f"{vm_user}@{host}", remote_entry],
+        input=(b64_pw + "\\n" + script + "\\n").encode("utf-8"),
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, timeout=180
+    )
+    sys.stdout.buffer.write(res.stdout)
+    if res.returncode != 0:
+        raise SystemExit(res.returncode)
+
+try:
+    print("==> Copy product-dist.tar.gz sang dc-lb-01")
+    remote_vm_tgz = f"/tmp/product-dist-jenkins-{build_num}.tar.gz"
+    r_scp = subprocess.run(
+        ["scp", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=10", jump_tgz, f"{vm_user}@{lb_host}:{remote_vm_tgz}"],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, timeout=180
+    )
+    sys.stdout.buffer.write(r_scp.stdout)
+    if r_scp.returncode != 0:
+        raise SystemExit(r_scp.returncode)
+
+    print("==> Cap nhat /var/www/wifi-portal/product-dist va reload nginx")
+    lb_script = f"""set -e
+NEW_DIR=/var/www/wifi-portal/product-dist.new-jenkins-{build_num}
+BAK_DIR=/var/www/wifi-portal/product-dist.bak-jenkins-{build_num}
+rm -rf "$NEW_DIR"
+mkdir -p "$NEW_DIR"
+tar -xzf {remote_vm_tgz} -C "$NEW_DIR"
+chown -R www-data:www-data "$NEW_DIR"
+find "$NEW_DIR" -type d -exec chmod 755 {{}} +
+find "$NEW_DIR" -type f -exec chmod 644 {{}} +
+rm -f {remote_vm_tgz}
+if [ -d /var/www/wifi-portal/product-dist ]; then
+  mv /var/www/wifi-portal/product-dist "$BAK_DIR"
+fi
+mv "$NEW_DIR" /var/www/wifi-portal/product-dist
+nginx -t && systemctl reload nginx
+echo "FRONTEND_NGINX_RELOAD_OK"
+"""
+    run_vm_ssh(lb_host, lb_script)
+finally:
+    for p in (ap, jump_tgz):
+        try:
+            if os.path.exists(p):
+                os.remove(p)
+        except OSError:
+            pass
+PYEOF
+                        curl -fsS -o /dev/null -w "DC_PUBLIC_ADMIN_HTTP=%{http_code}\n" "${DC_PUBLIC_URL}/admin/login"
+                    '''
+                }
+            }
+        }
+
+        /* --- TẠM THỜI COMMENT LUỒNG ĐẨY LÊN SERVER DEV (Docker Hub + GitOps/ArgoCD) ---
         stage('Build Docker Image') {
             steps {
                 retry(3) {
@@ -83,18 +205,18 @@ pipeline {
                 }
             }
         }
+        --- HẾT PHẦN COMMENT SERVER DEV --- */
     }
 
     post {
         success {
-            echo "✅ Build & push thành công: ${DOCKER_IMAGE}:${IMAGE_TAG}-\${BUILD_NUMBER}"
-            echo "⏳ ArgoCD sẽ tự Sync trong vài phút..."
+            echo "✅ Build & deploy Frontend DC (.246) thành công: build #${BUILD_NUMBER}"
         }
         failure {
-            echo "❌ Build thất bại! Xem log ở trên."
+            echo "❌ Build/deploy Frontend DC thất bại! Xem log ở trên."
         }
         always {
-            sh "docker rmi ${DOCKER_IMAGE}:${IMAGE_TAG}-\${BUILD_NUMBER} || true"
+            sh "rm -rf dc-dist dc-dist.tar.gz && docker rmi ${DOCKER_IMAGE}:dc-builder-${BUILD_NUMBER} || true"
         }
     }
 }
