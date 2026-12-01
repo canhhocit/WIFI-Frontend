@@ -175,6 +175,14 @@ export const AccessLogsPage: React.FC = () => {
     }
   }, [activeTab]);
 
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => {
+      setNotice(null);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     loadLogs(0);
@@ -386,7 +394,7 @@ export const AccessLogsPage: React.FC = () => {
           }`}
         >
           <Archive className="w-4 h-4" />
-          Kho lưu trữ ZIP (12 tháng)
+          Kho lưu trữ ZIP
         </button>
       </div>
 
