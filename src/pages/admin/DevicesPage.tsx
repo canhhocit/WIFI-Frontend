@@ -484,16 +484,16 @@ export const DevicesPage: React.FC = () => {
           >
             <Edit2 className="w-3.5 h-3.5 shrink-0" /> {!nd.locationId ? 'Gán điểm' : 'Sửa'}
           </button>
-          {canEdit && (
+          {canEdit && nd.deviceType === 'ROUTER' && (
             <button
               onClick={() => {
                 setSelectedDeviceForSwap(nd);
                 setSwapModalOpen(true);
               }}
               className="inline-flex items-center justify-center gap-1 h-7 px-2.5 whitespace-nowrap bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded text-[11px] font-semibold transition cursor-pointer"
-              title="Hoán đổi phần cứng thay thế khi hỏng hóc tại cơ sở"
+              title="Thay thế Router GWN tại điểm phát"
             >
-              <Repeat className="w-3.5 h-3.5 text-amber-700 shrink-0" /> Thay thế
+              <Repeat className="w-3.5 h-3.5 text-amber-700 shrink-0" /> Thay thế GWN
             </button>
           )}
         </div>

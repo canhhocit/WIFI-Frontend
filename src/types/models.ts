@@ -216,9 +216,11 @@ export interface DeviceSyncSummaryDto {
 export interface DeviceSwapRequest {
   locationId: number;
   oldDeviceId?: number;
+  newDeviceId?: number;
+  oldDeviceAction?: 'DECOMMISSION' | 'UNASSIGN';
   deviceType: string;
-  newSerialNumber: string;
-  newMacAddress: string;
+  newSerialNumber?: string;
+  newMacAddress?: string;
   newModel?: string;
   newVendor?: string;
   swapReason: string;
