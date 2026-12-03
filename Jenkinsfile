@@ -18,6 +18,12 @@ pipeline {
         DC_LB_HOST      = '192.168.130.10'
         DC_PUBLIC_URL   = 'https://wifi-haiphong-uat.duckdns.org'
 
+        // DR standby sync
+        DR_JUMP_HOST    = '118.70.117.152'
+        DR_JUMP_PORT    = '5502'
+        DR_JUMP_USER    = 'wifidr'
+        DR_LB_HOST      = '192.168.231.10'
+
         /* --- Tạm comment cấu hình GitOps server Dev ---
         GITOPS_CRED_ID  = 'gitlab-token'
         GITOPS_REPO     = 'git.dnt.group/k8s/k8s-gitops.git'
@@ -207,11 +213,118 @@ PYEOF
             }
         }
         --- HẾT PHẦN COMMENT SERVER DEV --- */
+
+        stage('Sync dist to DR standby') {
+            steps {
+                catchError(
+                    buildResult: 'SUCCESS',
+                    stageResult: 'UNSTABLE',
+                    message: 'DR standby sync failed; DC deployment remains successful'
+                ) {
+                    withCredentials([usernamePassword(
+                        credentialsId: 'dr-vm-ssh-wifi',
+                        usernameVariable: 'DR_USER',
+                        passwordVariable: 'DR_PASS'
+                    )]) {
+                        sh '''
+                            set -eu
+
+                            SSHPASS="$DR_PASS" sshpass -e scp \
+                                -P "${DR_JUMP_PORT}" \
+                                -o StrictHostKeyChecking=no \
+                                -o ConnectTimeout=10 \
+                                dc-dist.tar.gz \
+                                "${DR_USER}@${DR_JUMP_HOST}:/tmp/dr_fe_${BUILD_NUMBER}.tar.gz"
+
+                            PYSCRIPT="/tmp/dr_fe_sync_${BUILD_NUMBER}.py"
+                            SSHPASS="$DR_PASS" sshpass -e ssh -T \
+                                -p "${DR_JUMP_PORT}" \
+                                -o StrictHostKeyChecking=no \
+                                -o ConnectTimeout=10 \
+                                "${DR_USER}@${DR_JUMP_HOST}" \
+                                "cat > $PYSCRIPT" <<'PYEOF'
+import hashlib, os, subprocess, sys
+
+_args = sys.stdin.readline().split()
+dr_lb = _args[0]
+build_num = _args[1]
+jump_tgz = f"/tmp/dr_fe_{build_num}.tar.gz"
+marker = "/opt/wifi-dr-kvm/.dr_active"
+
+def run(cmd, *, input_data=None, check=True):
+    r = subprocess.run(cmd, input=input_data, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, timeout=240)
+    sys.stdout.buffer.write(r.stdout)
+    if check and r.returncode:
+        raise SystemExit(r.returncode)
+    return r
+
+source_hash = hashlib.sha256()
+with open(jump_tgz, "rb") as f:
+    for chunk in iter(lambda: f.read(1024 * 1024), b""):
+        source_hash.update(chunk)
+expected_hash = source_hash.hexdigest()
+
+if os.path.exists(marker):
+    raise SystemExit("DR is marked active; refusing standby dist update")
+
+ssh_base = [
+    "ssh", "-T", "-o", "BatchMode=yes",
+    "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=10",
+    f"amz@{dr_lb}"
+]
+
+remote_tgz = f"/tmp/dr_fe_{build_num}.tar.gz"
+run(["scp", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no",
+     "-o", "ConnectTimeout=10", jump_tgz, f"amz@{dr_lb}:{remote_tgz}"])
+
+guest_lines = [
+    "set -eu",
+    "build=" + build_num,
+    "tgz=" + remote_tgz,
+    "web_root=/var/www/wifi-portal",
+    'new_dir="$web_root/product-dist.new-jenkins-' + build_num + '"',
+    'bak_dir="$web_root/product-dist.bak-jenkins-' + build_num + '"',
+    'rm -rf "$new_dir"',
+    'mkdir -p "$new_dir"',
+    'tar -xzf "$tgz" -C "$new_dir"',
+    'rm -f "$tgz"',
+    'if [ -d "$web_root/product-dist" ]; then cp -a "$web_root/product-dist" "$bak_dir"; fi',
+    'mv "$new_dir" "$web_root/product-dist"',
+    "if systemctl is-active --quiet nginx; then",
+    "  echo DR_NGINX_ACTIVE_SKIP_RELOAD",
+    "fi",
+    'echo "DR_STANDBY_DIST_SYNCED build=' + build_num + '"',
+]
+guest = chr(10).join(guest_lines) + chr(10)
+run(ssh_base + ["bash -s"], input_data=guest.encode("utf-8"))
+
+if os.path.exists(marker):
+    raise SystemExit("DR failover began during dist sync; inspect manually")
+
+try:
+    os.remove(jump_tgz)
+except OSError:
+    pass
+PYEOF
+
+                            echo "${DR_LB_HOST} ${BUILD_NUMBER}" | \
+                            SSHPASS="$DR_PASS" sshpass -e ssh -T \
+                                -p "${DR_JUMP_PORT}" \
+                                -o StrictHostKeyChecking=no \
+                                -o ConnectTimeout=10 \
+                                "${DR_USER}@${DR_JUMP_HOST}" \
+                                "python3 $PYSCRIPT; rm -f $PYSCRIPT"
+                        '''
+                    }
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo "✅ Build & deploy Frontend DC (.246) thành công: build #${BUILD_NUMBER}"
+            echo "✅ DC deploy completed; DR standby sync stage finished: build #${BUILD_NUMBER}"
         }
         failure {
             echo "❌ Build/deploy Frontend DC thất bại! Xem log ở trên."
