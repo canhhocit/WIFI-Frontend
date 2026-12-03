@@ -17,7 +17,7 @@ const GatewayPage = React.lazy(() => import('./pages/admin/GatewayPage').then(m 
 const PortalBuilderPage = React.lazy(() => import('./pages/admin/PortalBuilderPage').then(m => ({ default: m.PortalBuilderPage })));
 const CampaignsPage = React.lazy(() => import('./pages/admin/CampaignsPage').then(m => ({ default: m.CampaignsPage })));
 const SurveysPage = React.lazy(() => import('./pages/admin/SurveysPage').then(m => ({ default: m.SurveysPage })));
-const GisMapPage = React.lazy(() => import('./pages/admin/GisMapPage').then(m => ({ default: m.GisMapPage })));
+// const GisMapPage = React.lazy(() => import('./pages/admin/GisMapPage').then(m => ({ default: m.GisMapPage })));
 const IncidentsPage = React.lazy(() => import('./pages/admin/IncidentsPage').then(m => ({ default: m.IncidentsPage })));
 const BlacklistPage = React.lazy(() => import('./pages/admin/BlacklistPage').then(m => ({ default: m.BlacklistPage })));
 const AccessLogsPage = React.lazy(() => import('./pages/admin/AccessLogsPage').then(m => ({ default: m.AccessLogsPage })));
@@ -77,8 +77,11 @@ export const App: React.FC = () => {
         <Route path="portal-builder" element={<PortalBuilderPage />} />
         <Route path="campaigns" element={<CampaignsPage />} />
         <Route path="surveys" element={<SurveysPage />} />
+        {/* Tạm đóng Bản đồ GIS trong giai đoạn này
         <Route path="gis" element={<GisMapPage />} />
-        <Route path="gis-map" element={<Navigate to="/admin/gis" replace />} />
+        */}
+        <Route path="gis" element={<Navigate to="/admin" replace />} />
+        <Route path="gis-map" element={<Navigate to="/admin" replace />} />
         <Route path="incidents" element={<IncidentsPage />} />
         <Route path="blacklist" element={<BlacklistPage />} />
         <Route path="access-logs" element={<AccessLogsPage />} />

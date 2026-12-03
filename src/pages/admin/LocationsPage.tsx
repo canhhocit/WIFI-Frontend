@@ -30,7 +30,7 @@ import { MergeAdminUnitsModal } from '../../components/MergeAdminUnitsModal';
 import { LocationGroupModal } from '../../components/LocationGroupModal';
 import { LocationDevicesModal } from '../../components/LocationDevicesModal';
 import { ImageUploadInput } from '../../components/ImageUploadInput';
-import { DISTRICT_CENTERS } from '../../components/gis/LeafletGisMap';
+import { DISTRICT_CENTERS } from '../../components/gis/districtCenters';
 import { Pagination } from '../../components/Pagination';
 import { useRbac } from '../../utils/rbac';
 
@@ -578,6 +578,7 @@ export const LocationsPage: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {/* Bản đồ GIS chưa hoạt động trong giai đoạn này
             <button
               onClick={() => navigate(`/admin/gis?selectLocation=${createdNotification.id}`)}
               className="px-3 py-1.5 bg-emerald-600 text-white rounded font-medium hover:bg-emerald-700 transition flex items-center gap-1.5 shadow-xs cursor-pointer text-xs"
@@ -585,6 +586,7 @@ export const LocationsPage: React.FC = () => {
               <MapPin className="w-3.5 h-3.5" />
               Xem trên Bản đồ
             </button>
+            */}
             <button
               onClick={() => setCreatedNotification(null)}
               className="text-emerald-700 hover:text-emerald-950 p-1.5 rounded hover:bg-emerald-100 transition cursor-pointer font-bold"

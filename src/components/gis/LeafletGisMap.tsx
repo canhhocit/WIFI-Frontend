@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { GisLocationPinDto } from '../../types/models';
+import { DISTRICT_CENTERS } from './districtCenters';
+export { DISTRICT_CENTERS };
 import { 
   Layers, 
   Satellite, 
@@ -66,36 +68,6 @@ interface LeafletGisMapProps {
   selectedDistrict: string;
   compact?: boolean;
 }
-
-// Tọa độ trung tâm TP. Hải Phòng mới và một số Phường / Xã / Đặc khu tiêu biểu
-export const DISTRICT_CENTERS: Record<string, { lat: number; lng: number; zoom: number }> = {
-  ALL: { lat: 20.8449, lng: 106.6881, zoom: 11 },
-  'Phường Hồng Bàng': { lat: 20.8651, lng: 106.6838, zoom: 14 },
-  'Phường Hồng An': { lat: 20.8780, lng: 106.6280, zoom: 14 },
-  'Phường Ngô Quyền': { lat: 20.8580, lng: 106.7000, zoom: 14 },
-  'Phường Gia Viên': { lat: 20.8470, lng: 106.6970, zoom: 14 },
-  'Phường Lê Chân': { lat: 20.8450, lng: 106.6780, zoom: 14 },
-  'Phường An Biên': { lat: 20.8380, lng: 106.6680, zoom: 14 },
-  'Phường Hải An': { lat: 20.8350, lng: 106.7250, zoom: 13 },
-  'Phường Đông Hải': { lat: 20.8450, lng: 106.7550, zoom: 13 },
-  'Phường Kiến An': { lat: 20.8050, lng: 106.6280, zoom: 13 },
-  'Phường Phù Liễn': { lat: 20.8180, lng: 106.6150, zoom: 13 },
-  'Phường Đồ Sơn': { lat: 20.7100, lng: 106.7850, zoom: 13 },
-  'Phường Nam Đồ Sơn': { lat: 20.7350, lng: 106.7450, zoom: 13 },
-  'Phường Dương Kinh': { lat: 20.7850, lng: 106.7150, zoom: 13 },
-  'Phường Hưng Đạo': { lat: 20.7980, lng: 106.6950, zoom: 13 },
-  'Phường Thủy Nguyên': { lat: 20.9350, lng: 106.6850, zoom: 13 },
-  'Phường An Dương': { lat: 20.8750, lng: 106.6050, zoom: 13 },
-  'Phường Hải Dương': { lat: 20.9373, lng: 106.3146, zoom: 13 },
-  'Phường Chu Văn An': { lat: 21.1100, lng: 106.3950, zoom: 13 },
-  'Phường Kinh Môn': { lat: 20.9900, lng: 106.5500, zoom: 13 },
-  'Xã An Lão': { lat: 20.8250, lng: 106.5450, zoom: 13 },
-  'Xã Kiến Thụy': { lat: 20.7650, lng: 106.6650, zoom: 13 },
-  'Xã Tiên Lãng': { lat: 20.7250, lng: 106.5650, zoom: 13 },
-  'Xã Vĩnh Bảo': { lat: 20.6850, lng: 106.4850, zoom: 13 },
-  'Đặc khu Cát Hải': { lat: 20.7275, lng: 107.0494, zoom: 12 },
-  'Đặc khu Bạch Long Vĩ': { lat: 20.1333, lng: 107.7167, zoom: 14 },
-};
 
 function distanceInMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371e3;
