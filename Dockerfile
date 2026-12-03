@@ -19,12 +19,14 @@ RUN npm run build
 # Stage 2: Minimal Production Web Server
 FROM nginx:1.27-alpine
 
-# Remove default nginx html
 RUN rm -rf /usr/share/nginx/html/*
 
-# Copy build artifacts and custom nginx configuration
+# Copy build artifacts and nginx template
 COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/conf.d/default.conf.template
+
+# DEPLOYMENT_SITE: "DC" | "DR" | "unknown" — set at docker run time via -e
+ENV DEPLOYMENT_SITE=unknown
 
 # Expose HTTP port
 EXPOSE 80
@@ -32,5 +34,6 @@ EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD wget --quiet --tries=1 --spider http://localhost/ || exit 1
 
-CMD ["nginx", "-g", "daemon off;"]
+# Only substitute $DEPLOYMENT_SITE — leave all other nginx $variables untouched
+CMD ["/bin/sh", "-c", "envsubst '$DEPLOYMENT_SITE' < /etc/nginx/conf.d/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
 
