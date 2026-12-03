@@ -381,7 +381,6 @@ export const PortalBuilderPage: React.FC = () => {
         ispName: selectedLocation.ispName,
         circuitCode: selectedLocation.circuitCode,
         sessionDurationMinutes: selectedLocation.sessionDurationMinutes,
-        maxBandwidthMbps: selectedLocation.maxBandwidthMbps,
         termsAndConditions: selectedLocation.termsAndConditions,
         welcomeMessage: locFormData.welcomeMessage.trim() || undefined,
         promoTitle: locFormData.promoTitle.trim() || undefined,
@@ -1127,7 +1126,6 @@ export const PortalBuilderPage: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-2 font-mono text-[10.5px] shrink-0">
                         <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">{selectedLocation.sessionDurationMinutes} phút</span>
-                        <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">{selectedLocation.maxBandwidthMbps} Mbps</span>
                       </div>
                     </div>
                   )}

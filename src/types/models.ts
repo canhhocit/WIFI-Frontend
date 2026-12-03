@@ -15,10 +15,6 @@ export interface LocationDto {
   address?: string;
   description?: string;
   sessionDurationMinutes: number;
-  maxBandwidthMbps: number;
-  maxConcurrentUsers?: number;
-  activeSessionsCount?: number;
-  capacityUsagePercent?: number;
   termsAndConditions: string;
   welcomeMessage?: string;
   promoTitle?: string;
@@ -278,10 +274,6 @@ export interface CreateLocationRequest {
   contactName?: string;
   contactPhone?: string;
   sessionDurationMinutes: number;
-  maxBandwidthMbps: number;
-  maxConcurrentUsers?: number;
-  activeSessionsCount?: number;
-  capacityUsagePercent?: number;
   termsAndConditions: string;
   welcomeMessage?: string;
   promoTitle?: string;
@@ -305,8 +297,6 @@ export interface UpdateLocationRequest {
   contactName?: string;
   contactPhone?: string;
   sessionDurationMinutes?: number;
-  maxBandwidthMbps?: number;
-  maxConcurrentUsers?: number;
   termsAndConditions: string;
   welcomeMessage?: string;
   promoTitle?: string;
@@ -414,9 +404,6 @@ export interface PortalInitResponse {
   portalTemplate?: PortalTemplateDto;
   macRemembered?: boolean;
   otpRequired?: boolean;
-  currentActiveUsers?: number;
-  maxConcurrentUsers?: number;
-  capacityReached?: boolean;
 }
 
 export interface PortalPreviewLinkResponse {
@@ -460,7 +447,6 @@ export interface GuestSessionStatusResponse {
   locationName: string;
   macAddress: string;
   ipAddress: string;
-  maxBandwidthMbps: number;
   revokeReason?: string;
   activeCampaign?: CampaignDto;
 }
@@ -955,30 +941,7 @@ export interface GisLocationPinDto {
   openIncidentsCount: number;
 }
 
-// ================= Phase 5: QoS Policies, Blacklist, 12-Month Access Logs & RADIUS =================
-
-export interface NetworkBandwidthPolicyDto {
-  id: number;
-  name: string;
-  description?: string;
-  downloadSpeedKbps: number;
-  uploadSpeedKbps: number;
-  maxSessionSeconds: number;
-  quotaMb?: number;
-  priority: number;
-  active: boolean;
-}
-
-export interface CreatePolicyRequest {
-  name: string;
-  description?: string;
-  downloadSpeedKbps: number;
-  uploadSpeedKbps: number;
-  maxSessionSeconds: number;
-  quotaMb?: number;
-  priority?: number;
-  active?: boolean;
-}
+// ================= Phase 5: Blacklist, 12-Month Access Logs & RADIUS =================
 
 export interface MacBlacklistDto {
   id: number;

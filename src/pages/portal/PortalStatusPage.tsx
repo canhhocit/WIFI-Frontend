@@ -329,17 +329,12 @@ export const PortalStatusPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Countdown & Speed pill */}
+              {/* Session countdown */}
               <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-2 bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded border sm:border-0 border-slate-200">
                 <div className="text-left sm:text-right">
                   <span className="text-[10.5px] font-medium text-slate-400 block">Thời gian phiên mạng còn:</span>
                   <span className="text-base sm:text-lg font-mono font-extrabold text-[#ee0033]">
                     {formatRemainingTime(remainingSec)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600">
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
-                    {session.maxBandwidthMbps || 20} Mbps
                   </span>
                 </div>
               </div>

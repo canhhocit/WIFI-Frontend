@@ -915,8 +915,6 @@ export const CampaignsPage: React.FC = () => {
                       <span>Nhà văn hóa thôn, tổ dân phố Hải Phòng</span>
                     </div>
                     <div className="flex items-center gap-1 font-mono text-[9.5px]">
-                      <span className="text-emerald-700 font-bold">20 Mbps</span>
-                      <span>•</span>
                       <span className="text-blue-700">Trực tuyến</span>
                     </div>
                   </div>

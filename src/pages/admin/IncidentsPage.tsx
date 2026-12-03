@@ -1649,7 +1649,7 @@ export const IncidentsPage: React.FC = () => {
                   </label>
                   <textarea
                     rows={2}
-                    placeholder="Ví dụ: Đã kiểm tra tốc độ truy cập đạt 65Mbps, người dân kết nối bình thường."
+                    placeholder="Ví dụ: Đã kiểm tra tín hiệu Wi-Fi tại điểm phát, người dân kết nối ổn định."
                     value={closeNote}
                     onChange={(e) => setCloseNote(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500/20 focus:border-slate-500 transition resize-none"

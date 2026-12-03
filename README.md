@@ -69,7 +69,7 @@ sequenceDiagram
     end
     
     BE->>GW: Cấp quyền truy cập Internet (Mikrotik/GWN/Radius)
-    GW-->>BE: Cấp IP & Mở băng thông thành công
+    GW-->>BE: Cấp IP & cấp quyền truy cập Internet
     BE-->>FE: Trả về Session Token & Thời hạn
     FE->>Citizen: Điều hướng /portal/status/{token} (Đồng hồ đếm ngược)
     FE->>Citizen: Mở Cổng Dịch vụ công trực tuyến TP Hải Phòng

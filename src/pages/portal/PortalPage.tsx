@@ -15,13 +15,9 @@ import {
   ChevronDown,
   ChevronUp,
   Landmark,
-  Sparkles,
   Shield,
   Clock,
-  Gauge,
   HelpCircle,
-  Users,
-  RefreshCw,
   Star,
   AlertTriangle,
   LifeBuoy,
@@ -47,8 +43,6 @@ const DEFAULT_FALLBACK_PORTAL_DATA: PortalInitResponse = {
     address: 'Thành phố Hải Phòng',
     description: 'Điểm phát sóng Wi-Fi công cộng miễn phí phục vụ Nhân dân và dịch vụ công trực tuyến.',
     sessionDurationMinutes: 120,
-    maxBandwidthMbps: 20,
-    maxConcurrentUsers: 50,
     active: true,
     welcomeMessage: 'Chào mừng Nhân dân đến với hệ thống Wi-Fi công cộng Thành phố Hải Phòng',
     promoBannerUrl: '/banners/haiphong_culture_house.jpg',
@@ -62,9 +56,6 @@ const DEFAULT_FALLBACK_PORTAL_DATA: PortalInitResponse = {
   gatewayNotice: 'Live Gateway Connected.',
   macRemembered: false,
   otpRequired: false,
-  currentActiveUsers: 0,
-  maxConcurrentUsers: 50,
-  capacityReached: false,
 };
 
 const getOrCreateLocalClientMac = () => {
@@ -756,19 +747,9 @@ export const PortalPage: React.FC = () => {
           </div>
 
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-700 space-y-2 text-left">
-            <div className="flex justify-between items-center font-bold">
-              <span>Hạ tầng mạng:</span>
-              <span className="font-bold flex items-center gap-1" style={{ color: effectiveThemeColor }}>
-                <Sparkles className="w-3.5 h-3.5" /> Viettel Fiber 5G High-Speed
-              </span>
-            </div>
             <div className="flex justify-between">
               <span>Thời lượng phiên:</span>
               <span className="font-semibold">{connectedSession.durationMinutes || 120} phút</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Băng thông truy cập:</span>
-              <span className="font-semibold text-emerald-700 font-mono">{portalData?.location.maxBandwidthMbps || 20} Mbps</span>
             </div>
           </div>
 
@@ -1040,20 +1021,6 @@ export const PortalPage: React.FC = () => {
               <span className="truncate">{portalData?.location.name || 'Nhà văn hóa Hải Phòng'}</span>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0 font-mono text-[10.5px]">
-              <span
-                className="px-2 py-0.5 rounded-full border font-bold flex items-center gap-1"
-                style={{ backgroundColor: themeSoftBg, color: effectiveThemeColor, borderColor: themeBorder }}
-              >
-                <Sparkles className="w-3 h-3" style={{ color: effectiveThemeColor }} />
-                Viettel Fiber 5G
-              </span>
-              <span className="text-emerald-700 font-bold">{portalData?.location.maxBandwidthMbps || 20} Mbps</span>
-              <span>•</span>
-              <span className={`font-semibold flex items-center gap-1 ${portalData?.capacityReached ? 'text-rose-600' : 'text-indigo-700'}`}>
-                <Users className="w-3 h-3" />
-                {portalData?.currentActiveUsers ?? 0}/{portalData?.maxConcurrentUsers || portalData?.location.maxConcurrentUsers || 50}
-              </span>
-              <span>•</span>
               <button
                 type="button"
                 onClick={() => setShowReportModal(true)}
@@ -1123,15 +1090,8 @@ export const PortalPage: React.FC = () => {
                   <span className="truncate">{portalData?.location.name || 'Nhà văn hóa Hải Phòng'}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[10px] font-mono">
-                  <span className="px-2 py-0.5 rounded bg-white/15 backdrop-blur-xs text-emerald-300 font-bold border border-white/10">
-                    {portalData?.location.maxBandwidthMbps || 20} Mbps
-                  </span>
                   <span className="px-2 py-0.5 rounded bg-white/15 backdrop-blur-xs text-white border border-white/10">
                     {portalData?.location.sessionDurationMinutes || 120} phút
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-white/15 backdrop-blur-xs text-sky-200 border border-white/10 flex items-center gap-1">
-                    <Users className="w-2.5 h-2.5" />
-                    {portalData?.currentActiveUsers ?? 0}/{portalData?.maxConcurrentUsers || portalData?.location.maxConcurrentUsers || 50}
                   </span>
                 </div>
               </div>
@@ -1329,24 +1289,11 @@ export const PortalPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 4 Quick Telemetry Metric Tiles */}
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="p-2 rounded bg-white/10 border border-white/15">
-                <div className="text-[10px] text-slate-300">Tốc độ</div>
-                <div className="text-xs font-extrabold text-emerald-300 font-mono">
-                  {portalData?.location.maxBandwidthMbps || 20} Mbps
-                </div>
-              </div>
+            <div className="grid grid-cols-2 gap-2 text-center">
               <div className="p-2 rounded bg-white/10 border border-white/15">
                 <div className="text-[10px] text-slate-300">Thời lượng</div>
                 <div className="text-xs font-extrabold text-yellow-300 font-mono">
                   {portalData?.location.sessionDurationMinutes || 120} phút
-                </div>
-              </div>
-              <div className="p-2 rounded bg-white/10 border border-white/15">
-                <div className="text-[10px] text-slate-300">Tải kết nối</div>
-                <div className={`text-xs font-extrabold font-mono ${portalData?.capacityReached ? 'text-rose-300' : 'text-cyan-200'}`}>
-                  {portalData?.currentActiveUsers ?? 0}/{portalData?.maxConcurrentUsers || portalData?.location.maxConcurrentUsers || 50}
                 </div>
               </div>
               <div className="p-2 rounded bg-white/10 border border-white/15">
@@ -1365,28 +1312,6 @@ export const PortalPage: React.FC = () => {
                 </div>
               )}
               {successInfo && <AlertBanner type="success" message={successInfo} />}
-
-              {/* Capacity Limit Reached Warning Alert */}
-              {portalData?.capacityReached && (
-                <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs space-y-2">
-                  <div className="flex items-center gap-2 font-bold text-amber-800">
-                    <Users className="w-4 h-4 text-amber-700 flex-shrink-0" />
-                    <span>Điểm phát sóng hiện đã đạt giới hạn tối đa</span>
-                  </div>
-                  <p className="text-[11.5px] leading-relaxed text-amber-800">
-                    Hiện có <strong>{portalData.currentActiveUsers}</strong>/{portalData.maxConcurrentUsers} thiết bị đang truy cập mạng. Quý vị vui lòng thử lại sau giây lát khi có người rời đi để đảm bảo chất lượng đường truyền.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => (previewToken ? loadPreview(previewToken) : loadPortal())}
-                    disabled={isPreviewMode}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded text-[11px] font-bold transition shadow-xs cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Thử kiểm tra lại tải mạng</span>
-                  </button>
-                </div>
-              )}
 
               {/* Smart Citizen Survey Block (Khảo sát ý kiến công dân trực tiếp) */}
               {survey && visibleSurveyQuestions.length > 0 && (
@@ -1597,30 +1522,17 @@ export const PortalPage: React.FC = () => {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={submitting || Boolean(portalData?.capacityReached)}
-                  className={`w-full py-4 px-4 rounded-xl text-white font-black text-sm sm:text-base tracking-wider uppercase transition flex items-center justify-center gap-2.5 shadow-xl ${
-                    portalData?.capacityReached
-                      ? 'bg-slate-400 cursor-not-allowed opacity-80'
-                      : 'hover:brightness-110 active:scale-[0.99] cursor-pointer'
-                  }`}
-                  style={
-                    !portalData?.capacityReached
-                      ? {
-                          background: `linear-gradient(135deg, ${effectiveThemeColor} 0%, ${themeDark} 100%)`,
-                          boxShadow: `0 12px 24px -6px ${themeShadow}`,
-                        }
-                      : undefined
-                  }
+                  disabled={submitting}
+                  className="w-full py-4 px-4 rounded-xl text-white font-black text-sm sm:text-base tracking-wider uppercase transition flex items-center justify-center gap-2.5 shadow-xl hover:brightness-110 active:scale-[0.99] cursor-pointer"
+                  style={{
+                    background: `linear-gradient(135deg, ${effectiveThemeColor} 0%, ${themeDark} 100%)`,
+                    boxShadow: `0 12px 24px -6px ${themeShadow}`,
+                  }}
                 >
                   {submitting ? (
                     <>
                       <Loader2 className="w-5 h-5 animate-spin text-yellow-300" />
                       <span>Đang cấp quyền kết nối Internet...</span>
-                    </>
-                  ) : portalData?.capacityReached ? (
-                    <>
-                      <Users className="w-5 h-5 text-amber-200" />
-                      <span>ĐIỂM PHÁT ĐÃ ĐẦY TẢI ({portalData?.currentActiveUsers ?? 0}/{portalData?.maxConcurrentUsers ?? 50})</span>
                     </>
                   ) : (
                     <>
@@ -1630,9 +1542,7 @@ export const PortalPage: React.FC = () => {
                   )}
                 </button>
                 <div className="flex items-center justify-center gap-2 mt-2 text-[10.5px] text-slate-500 font-medium">
-                  <span className="font-bold" style={{ color: effectiveThemeColor }}>Viettel 5G Fiber</span>
-                  <span>•</span>
-                  <span>Băng thông: <strong className="text-slate-700">{portalData?.location.maxBandwidthMbps || 20} Mbps</strong></span>
+                  <span className="font-bold" style={{ color: effectiveThemeColor }}>Wi-Fi công cộng Hải Phòng</span>
                   <span>•</span>
                   <span>Thời lượng: <strong className="text-slate-700">{portalData?.location.sessionDurationMinutes || 120} phút</strong></span>
                 </div>

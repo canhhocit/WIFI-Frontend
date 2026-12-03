@@ -20,7 +20,6 @@ import { useRbac } from '../../utils/rbac';
 const FRIENDLY_NAMES: Record<string, { title: string; unit?: string }> = {
   'network.ntp.server': { title: 'Máy chủ đồng bộ thời gian NTP', unit: 'FQDN / IP' },
   'session.guest.default_timeout_minutes': { title: 'Thời lượng mặc định một phiên Wi-Fi', unit: 'phút' },
-  'session.guest.max_bandwidth_mbps': { title: 'Băng thông tối đa mỗi thiết bị công dân', unit: 'Mbps' },
   'security.admin.max_failed_attempts': { title: 'Số lần đăng nhập sai tối đa trước khi khóa tài khoản', unit: 'lần sai' },
   'security.admin.lockout_duration_minutes': { title: 'Thời gian tạm khóa tài khoản cán bộ', unit: 'phút' },
   'telco.otp.default_gateway': { title: 'Đầu mối cổng gửi OTP SMS Brandname', unit: 'Nhà mạng' },
@@ -322,7 +321,7 @@ export const SystemSettingsPage: React.FC = () => {
                   required
                   value={newKey}
                   onChange={(e) => setNewKey(e.target.value)}
-                  placeholder="vd: session.max_concurrent_users"
+                  placeholder="vd: archive.access_log.hot_days"
                   className="w-full px-3 py-2 text-sm border border-gray-200 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
                 />
               </div>
