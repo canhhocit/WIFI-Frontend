@@ -22,6 +22,7 @@ function getSessionId(): string {
 
 /**
  * Fire-and-forget telemetry to DevOps Control Center (in-memory only, never blocks portal).
+ * Uses fetch(..., { credentials: 'omit', keepalive: true }) so Access-Control-Allow-Origin: * works in all browsers.
  */
 export function trackPortal(event: string, label = '', userId = ''): void {
   try {
@@ -34,18 +35,12 @@ export function trackPortal(event: string, label = '', userId = ''): void {
       page: window.location.pathname || '/portal',
       label,
     });
-    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-      const sent = navigator.sendBeacon(
-        DCC_COLLECT_URL,
-        new Blob([payload], { type: 'application/json' }),
-      );
-      if (sent) return;
-    }
     void fetch(DCC_COLLECT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: payload,
       keepalive: true,
+      credentials: 'omit',
     }).catch(() => {});
   } catch {
     // Never impact portal UX or WiFi backend
