@@ -31,6 +31,33 @@ const DCC_API_COLLECT_URL: string =
 const TELEMETRY_TIMEOUT_MS = 4000;
 
 // ---------------------------------------------------------------------------
+// Deployment-site detection — read site-info.json once, cache the result
+// ---------------------------------------------------------------------------
+
+let _cachedSite: string | null = null;
+let _siteResolved = false;
+
+/**
+ * Returns the cached deployment site ('DC' | 'DR' | null).
+ * Kicks off a one-time background fetch of /site-info.json on first call.
+ */
+export function getDeploymentSite(): string | null {
+  if (!_siteResolved) {
+    _siteResolved = true; // mark immediately to avoid parallel fetches
+    void fetch('/site-info.json', { cache: 'no-store', credentials: 'omit' })
+      .then((r) => r.json())
+      .then((data: unknown) => {
+        if (data && typeof data === 'object' && 'site' in data) {
+          const s = String((data as Record<string, unknown>).site).toUpperCase();
+          _cachedSite = s === 'DC' || s === 'DR' ? s : s.slice(0, 20);
+        }
+      })
+      .catch(() => {/* site-info not available, deploymentSite stays null */});
+  }
+  return _cachedSite;
+}
+
+// ---------------------------------------------------------------------------
 // Session ID — random, session-scoped, privacy-conscious
 // ---------------------------------------------------------------------------
 

@@ -1,6 +1,7 @@
 import {
   normalizeEndpoint,
   sendApiTelemetry,
+  getDeploymentSite,
   type ApiTelemetryPayload,
 } from '../utils/portalTelemetry';
 
@@ -29,25 +30,6 @@ function newRequestId(): string {
   }
 }
 
-/**
- * Try to read a deployment-site hint from the response headers.
- * The Wi-Fi backend may expose X-Served-By or X-Deployment-Site.
- * Returns null when the header is absent — never guesses.
- */
-function readDeploymentSite(response: Response): string | null {
-  try {
-    const served = response.headers.get('x-served-by') ||
-                   response.headers.get('x-deployment-site') ||
-                   response.headers.get('x-site');
-    if (!served) return null;
-    const v = served.trim().toUpperCase();
-    if (v.includes('DR')) return 'DR';
-    if (v.includes('DC')) return 'DC';
-    return served.trim().slice(0, 20); // accept any short value as-is
-  } catch {
-    return null;
-  }
-}
 
 export async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('admin_token');
@@ -88,7 +70,7 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
   if (isPortalRoute) {
     try {
       const durationMs = Math.round(performance.now() - startTime);
-      const deploymentSite = readDeploymentSite(response);
+      const deploymentSite = getDeploymentSite();
       const telemetry: ApiTelemetryPayload = {
         sessionId: (window.sessionStorage.getItem('dcc_portal_sid') ?? 'anon'),
         requestId,
