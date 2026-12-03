@@ -17,7 +17,6 @@ import {
 import { adminApi } from '../../api/adminApi';
 import {
   DashboardOverviewDto,
-  GisLocationPinDto,
   IncidentTicketDto,
   PageResponse,
 } from '../../types/models';
@@ -27,7 +26,6 @@ import { DeviceMonitoringTopology } from '../../components/DeviceMonitoringTopol
 
 export const DashboardPage: React.FC = () => {
   const [data, setData] = useState<DashboardOverviewDto | null>(null);
-  const [pins, setPins] = useState<GisLocationPinDto[]>([]);
   // const [selectedPin, setSelectedPin] = useState<GisLocationPinDto | null>(null);
   const [incidents, setIncidents] = useState<IncidentTicketDto[]>([]);
   const [openIncidentCount, setOpenIncidentCount] = useState(0);
@@ -45,9 +43,8 @@ export const DashboardPage: React.FC = () => {
     setRefreshing(true);
 
     try {
-      const [overviewResult, gisResult, openResult, assignedResult, inProgressResult] = await Promise.allSettled([
+      const [overviewResult, openResult, assignedResult, inProgressResult] = await Promise.allSettled([
         adminApi.getOverview(),
-        adminApi.getGisLocations(),
         adminApi.getIncidents({ status: 'OPEN', page: 0, size: 5 }),
         adminApi.getIncidents({ status: 'ASSIGNED', page: 0, size: 5 }),
         adminApi.getIncidents({ status: 'IN_PROGRESS', page: 0, size: 5 }),
@@ -59,17 +56,6 @@ export const DashboardPage: React.FC = () => {
       } else {
         setError('Không thể tải số liệu tổng quan. Vui lòng thử làm mới.');
       }
-
-      if (gisResult.status === 'fulfilled') {
-        setPins(gisResult.value);
-        // setMapError(null);
-        // setSelectedPin((previous) => previous
-        //   ? gisResult.value.find((pin) => pin.id === previous.id) || null
-        //   : null);
-      }
-      // else {
-      //   setMapError('Không tải được dữ liệu bản đồ. Kiểm tra quyền truy cập hoặc thử làm mới.');
-      // }
 
       const incidentResults = [openResult, assignedResult, inProgressResult];
       const incidentPages: PageResponse<IncidentTicketDto>[] = incidentResults.flatMap((result) =>
@@ -105,18 +91,19 @@ export const DashboardPage: React.FC = () => {
   }, [loadOverview]);
 
   const mapStats = useMemo(() => {
-    const online = pins.filter((pin) => pin.status === 'ONLINE').length;
-    const degraded = pins.filter((pin) => pin.status === 'DEGRADED').length;
-    const unassigned = pins.filter((pin) => pin.active && pin.hasGwnRouter === false).length;
-    const offline = pins.filter((pin) => pin.status === 'OFFLINE' && !(pin.active && pin.hasGwnRouter === false)).length;
+    const total = data?.totalLocations ?? 0;
+    const online = data?.activeLocations ?? 0;
+    const unassigned = data?.unassignedLocations ?? 0;
+    const degraded = data?.degradedLocations ?? 0;
+    const offline = data?.offlineLocations ?? Math.max(0, total - online - unassigned - degraded);
     return {
-      total: pins.length,
+      total,
       online,
       degraded,
       unassigned,
       offline,
     };
-  }, [pins]);
+  }, [data]);
 
   const incidentStatusLabel: Record<string, string> = {
     NEW: 'Mới tiếp nhận',
@@ -351,7 +338,7 @@ export const DashboardPage: React.FC = () => {
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">Lượt truy cập theo địa bàn</h2>
-              <p className="mt-1 text-[11px] text-slate-500">Dẫn tới hồ sơ điểm và bản đồ GIS.</p>
+              <p className="mt-1 text-[11px] text-slate-500">Tổng hợp lượt kết nối tại các Nhà văn hóa.</p>
             </div>
             <Link to="/admin/analytics" className="text-xs font-semibold text-[#004b87] hover:underline">Phân tích</Link>
           </div>

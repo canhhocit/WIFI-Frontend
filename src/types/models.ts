@@ -571,6 +571,9 @@ export interface DashboardOverviewDto {
   activeSessions: number;
   totalLocations: number;
   activeLocations: number;
+  unassignedLocations?: number;
+  offlineLocations?: number;
+  degradedLocations?: number;
   todaySessions: number;
   totalDevices: number;
   gatewayStatus: GatewayStatusDto;
