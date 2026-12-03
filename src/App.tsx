@@ -1,5 +1,6 @@
-import React, { Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { Suspense, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { trackPortal } from './utils/portalTelemetry';
 import { PortalPage } from './pages/portal/PortalPage';
 import { PortalStatusPage } from './pages/portal/PortalStatusPage';
 import { AdminLayout } from './pages/admin/AdminLayout';
@@ -36,6 +37,14 @@ const AdminLoadingFallback = () => (
 );
 
 export const App: React.FC = () => {
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/portal')) {
+      trackPortal('page_view', document.title || location.pathname);
+    }
+  }, [location.pathname]);
+
   return (
     <Routes>
       {/* Public Captive Portal Flow - High Speed Immediate Render */}

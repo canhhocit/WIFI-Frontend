@@ -1,3 +1,5 @@
+import { trackPortalApiCall } from '../utils/portalTelemetry';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export class ApiError extends Error {
@@ -31,6 +33,10 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
   }
 
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/portal')) {
+    trackPortalApiCall(options.method || 'GET', endpoint);
+  }
 
   const response = await fetch(url, {
     cache: 'no-store',
