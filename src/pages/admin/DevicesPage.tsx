@@ -46,6 +46,9 @@ import { Pagination } from '../../components/Pagination';
 import { useRbac } from '../../utils/rbac';
 import { useSearchParams } from 'react-router-dom';
 
+type InfrastructureHealth = 'GREEN' | 'ORANGE' | 'RED' | 'GRAY';
+type InfrastructureHealthFilter = 'ALL' | InfrastructureHealth;
+
 export const DevicesPage: React.FC = () => {
   const { canCreate, canEdit } = useRbac('DEVICES');
   const [searchParams] = useSearchParams();
@@ -77,8 +80,7 @@ export const DevicesPage: React.FC = () => {
   const [infraLocSearch, setInfraLocSearch] = useState('');
   const [infraLocPage, setInfraLocPage] = useState(0);
   const [infraLocPageSize, setInfraLocPageSize] = useState(12);
-  const [infraLocTotalPages, setInfraLocTotalPages] = useState(1);
-  const [infraLocTotalElements, setInfraLocTotalElements] = useState(0);
+  const [infraHealthFilter, setInfraHealthFilter] = useState<InfrastructureHealthFilter>('ALL');
   const [loadingInfraLocs, setLoadingInfraLocs] = useState(false);
 
   // Chi tiết 1 điểm (hoặc nhóm "chưa gán điểm")
@@ -149,7 +151,7 @@ export const DevicesPage: React.FC = () => {
       loadInfraLocations();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [infraLocPage, infraLocPageSize]);
+  }, []);
 
   const loadDevices = async () => {
     setLoading(true);
@@ -180,14 +182,18 @@ export const DevicesPage: React.FC = () => {
     setLoadingInfraLocs(true);
     loadTopology();
     try {
-      const resp = await adminApi.getLocations({
-        query: infraLocSearch.trim() || undefined,
-        page: infraLocPage,
-        size: infraLocPageSize,
-      });
-      setInfraLocs(resp.content || []);
-      setInfraLocTotalPages(resp.totalPages);
-      setInfraLocTotalElements(resp.totalElements);
+      const query = infraLocSearch.trim() || undefined;
+      const firstPage = await adminApi.getLocations({ query, page: 0, size: 3000 });
+      const remainingPages = await Promise.all(
+        Array.from({ length: Math.max(0, firstPage.totalPages - 1) }, (_, index) =>
+          adminApi.getLocations({ query, page: index + 1, size: 3000 }),
+        ),
+      );
+      setInfraLocs([
+        ...(firstPage.content || []),
+        ...remainingPages.flatMap((page) => page.content || []),
+      ]);
+      setInfraLocPage(0);
       setError(null);
     } catch (err: any) {
       setError(err?.message || 'Không thể tải danh sách địa điểm.');
@@ -503,12 +509,33 @@ export const DevicesPage: React.FC = () => {
 
   // Phân màu sức khỏe điểm: xanh = bình thường, cam = một phần mesh lỗi, đỏ = mất kết nối, xám = chưa có GWN.
   const HEALTH_STYLE: Record<string, { card: string; chip: string; dot: string; label: string }> = {
-    GREEN: { card: 'border-emerald-300 bg-emerald-50/40 hover:border-emerald-500', chip: 'bg-emerald-600 text-white', dot: 'bg-emerald-500', label: 'Đủ AP' },
+    GREEN: { card: 'border-emerald-300 bg-emerald-50/40 hover:border-emerald-500', chip: 'bg-emerald-600 text-white', dot: 'bg-emerald-500', label: 'Đầy đủ' },
     ORANGE: { card: 'border-amber-300 bg-amber-50/60 hover:border-amber-500', chip: 'bg-amber-500 text-white', dot: 'bg-amber-500', label: 'Thiếu AP' },
     RED: { card: 'border-rose-300 bg-rose-50/60 hover:border-rose-500', chip: 'bg-rose-600 text-white', dot: 'bg-rose-500', label: 'Mất kết nối' },
     GRAY: { card: 'border-slate-300 bg-white hover:border-slate-400', chip: 'bg-slate-200 text-slate-600', dot: 'bg-slate-400', label: 'Chưa có GWN' },
   };
-  const healthOf = (h?: string) => HEALTH_STYLE[(h || 'GRAY') as keyof typeof HEALTH_STYLE] || HEALTH_STYLE.GRAY;
+  const getLocationHealth = (loc: LocationDto): InfrastructureHealth => {
+    if (!loc.hasGwnRouter) return 'GRAY';
+    if (!loc.gwnRouterOnline) return 'RED';
+    if (loc.activeApCount == null || loc.activeApCount < (loc.expectedApCount ?? 4)) return 'ORANGE';
+    return 'GREEN';
+  };
+  const healthOf = (h: InfrastructureHealth) => HEALTH_STYLE[h];
+  const healthOrder: InfrastructureHealth[] = ['GRAY', 'RED', 'ORANGE', 'GREEN'];
+  const healthCounts = infraLocs.reduce<Record<InfrastructureHealth, number>>(
+    (counts, loc) => {
+      counts[getLocationHealth(loc)] += 1;
+      return counts;
+    },
+    { GRAY: 0, RED: 0, ORANGE: 0, GREEN: 0 },
+  );
+  const filteredInfraLocs = infraLocs
+    .filter((loc) => infraHealthFilter === 'ALL' || getLocationHealth(loc) === infraHealthFilter)
+    .sort((a, b) => healthOrder.indexOf(getLocationHealth(a)) - healthOrder.indexOf(getLocationHealth(b)));
+  const paginatedInfraLocs = filteredInfraLocs.slice(
+    infraLocPage * infraLocPageSize,
+    (infraLocPage + 1) * infraLocPageSize,
+  );
 
   const detailTitle = viewUnassigned
     ? 'Thiết bị chưa gán điểm'
@@ -653,19 +680,69 @@ export const DevicesPage: React.FC = () => {
                 </div>
               ) : (
                 <>
-                {/* Chú thích màu sức khỏe điểm */}
-                <div className="bg-white rounded border border-slate-300 shadow-xs px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
-                  <span className="font-semibold text-slate-500">Chú thích:</span>
-                  {(['GREEN', 'ORANGE', 'RED', 'GRAY'] as const).map((h) => (
-                    <span key={h} className="inline-flex items-center gap-1.5">
-                      <span className={`w-2.5 h-2.5 rounded-full ${healthOf(h).dot}`} />
-                      {healthOf(h).label}
-                    </span>
-                  ))}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5" aria-label="Lọc theo trạng thái hạ tầng">
+                  {healthOrder.map((health) => {
+                    const style = healthOf(health);
+                    const selected = infraHealthFilter === health;
+                    return (
+                      <button
+                        key={health}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setInfraHealthFilter(selected ? 'ALL' : health);
+                          setInfraLocPage(0);
+                        }}
+                        className={`min-h-[76px] text-left rounded border bg-white px-3.5 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004b87] ${
+                          selected ? 'border-[#004b87] ring-2 ring-[#004b87]/15' : 'border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-700">
+                            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${style.dot}`} />
+                            <span className="truncate">{style.label}</span>
+                          </span>
+                          <span className="font-mono text-lg font-bold text-slate-900">
+                            {healthCounts[health].toLocaleString('vi-VN')}
+                          </span>
+                        </span>
+                        <span className="mt-1 block text-[10px] text-slate-500">
+                          {selected ? 'Đang lọc · bấm để bỏ lọc' : 'Bấm để lọc địa điểm'}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
+                <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
+                  <span>
+                    {infraHealthFilter === 'ALL'
+                      ? `Tất cả ${infraLocs.length.toLocaleString('vi-VN')} địa điểm · ưu tiên điểm cần xử lý`
+                      : `${filteredInfraLocs.length.toLocaleString('vi-VN')} địa điểm · ${healthOf(infraHealthFilter).label}`}
+                  </span>
+                  {infraHealthFilter !== 'ALL' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInfraHealthFilter('ALL');
+                        setInfraLocPage(0);
+                      }}
+                      className="font-semibold text-[#004b87] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004b87] rounded"
+                    >
+                      Xem tất cả
+                    </button>
+                  )}
+                </div>
+                {filteredInfraLocs.length === 0 ? (
+                  <div className="bg-white rounded border border-slate-200 py-10 text-center text-sm text-slate-500">
+                    {infraHealthFilter === 'ALL'
+                      ? 'Không tìm thấy địa điểm nào phù hợp.'
+                      : `Không có địa điểm thuộc trạng thái ${healthOf(infraHealthFilter).label}.`}
+                  </div>
+                ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {infraLocs.map((loc) => {
-                    const hs = healthOf(loc.healthStatus);
+                  {paginatedInfraLocs.map((loc) => {
+                    const status = getLocationHealth(loc);
+                    const hs = healthOf(status);
                     return (
                     <button
                       key={loc.id}
@@ -685,9 +762,9 @@ export const DevicesPage: React.FC = () => {
                           </div>
                         </div>
                         <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${hs.chip}`}>
-                          {loc.healthStatus === 'GREEN' ? <Wifi className="w-3 h-3" />
-                            : loc.healthStatus === 'RED' ? <WifiOff className="w-3 h-3" />
-                            : loc.healthStatus === 'ORANGE' ? <AlertTriangle className="w-3 h-3" />
+                          {status === 'GREEN' ? <Wifi className="w-3 h-3" />
+                            : status === 'RED' ? <WifiOff className="w-3 h-3" />
+                            : status === 'ORANGE' ? <AlertTriangle className="w-3 h-3" />
                             : null}
                           {hs.label}
                         </span>
@@ -716,14 +793,15 @@ export const DevicesPage: React.FC = () => {
                     );
                   })}
                 </div>
+                )}
                 </>
               )}
 
               <div className="bg-white rounded border border-slate-300 shadow-xs">
                 <Pagination
                   currentPage={infraLocPage}
-                  totalPages={infraLocTotalPages}
-                  totalElements={infraLocTotalElements}
+                  totalPages={Math.ceil(filteredInfraLocs.length / infraLocPageSize)}
+                  totalElements={filteredInfraLocs.length}
                   pageSize={infraLocPageSize}
                   pageSizeOptions={[6, 12, 24, 48]}
                   onPageChange={setInfraLocPage}
