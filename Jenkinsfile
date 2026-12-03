@@ -46,6 +46,7 @@ pipeline {
                         CID=\$(docker create ${DOCKER_IMAGE}:dc-builder-${BUILD_NUMBER})
                         docker cp "\$CID:/app/dist/." dc-dist/
                         docker rm "\$CID"
+                        printf '{"site":"DC","build":"${BUILD_NUMBER}"}' > dc-dist/site-info.json
                         tar -czf dc-dist.tar.gz -C dc-dist .
                         ls -lh dc-dist.tar.gz
                     """
