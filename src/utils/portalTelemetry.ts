@@ -1,3 +1,5 @@
+const TELEMETRY_ENABLED = import.meta.env.VITE_ENABLE_PORTAL_TELEMETRY === 'true';
+
 const DCC_COLLECT_URL =
   import.meta.env.VITE_DCC_ANALYTICS_URL ||
   (typeof window !== 'undefined' &&
@@ -26,7 +28,7 @@ function getSessionId(): string {
  */
 export function trackPortal(event: string, label = '', userId = ''): void {
   try {
-    if (typeof window === 'undefined') return;
+    if (!TELEMETRY_ENABLED || typeof window === 'undefined') return;
     const payload = JSON.stringify({
       app: 'wifi-portal',
       sessionId: getSessionId(),

@@ -324,11 +324,12 @@ export const AdminLayout: React.FC = () => {
     );
 
     const gatewayTimer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       adminApi
         .getGatewayStatus()
         .then(setGatewayStatus)
         .catch(() => { });
-    }, 30000);
+    }, 120000);
 
     const clockTimer = setInterval(() => {
       setCurrentTime(new Date().toLocaleTimeString("vi-VN"));
