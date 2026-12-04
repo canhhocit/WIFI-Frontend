@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Wifi,
@@ -321,6 +321,14 @@ export const PortalPage: React.FC = () => {
       window.location.href = overrideDest || targetDestination;
     }
   };
+
+  const errorBannerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (error && errorBannerRef.current) {
+      errorBannerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [error]);
 
   useEffect(() => {
     if (!connectedSession) return;
@@ -1308,11 +1316,12 @@ export const PortalPage: React.FC = () => {
             <div className="space-y-4">
               {error && (
                 <div
+                  ref={errorBannerRef}
                   role="alert"
-                  className="animate-shake rounded border border-red-300 bg-red-50/80 px-3.5 py-2.5 flex items-center gap-2.5"
+                  className="animate-shake rounded border border-red-300 bg-red-50/80 px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-start gap-2.5"
                 >
-                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-                  <span className="text-[13px] font-semibold text-red-700 leading-snug">
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span className="text-xs sm:text-[13px] font-semibold text-red-700 leading-snug break-words min-w-0">
                     {error}
                   </span>
                 </div>
