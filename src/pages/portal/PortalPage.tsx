@@ -1307,8 +1307,21 @@ export const PortalPage: React.FC = () => {
           <form onSubmit={handleConnect} className="p-4 sm:p-6 space-y-4 text-xs flex-1 flex flex-col justify-between animate-fade-in-up">
             <div className="space-y-4">
               {error && (
-                <div className="animate-shake">
-                  <AlertBanner type="error" message={error} />
+                <div
+                  role="alert"
+                  className="animate-shake rounded-lg border border-red-200 border-l-4 border-l-red-700 bg-red-50/95 px-3.5 py-3 shadow-sm flex items-start gap-3"
+                >
+                  <div className="p-1.5 rounded-md bg-red-100 text-red-700 shrink-0 mt-0.5">
+                    <AlertTriangle className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-red-800">
+                      Thông báo hệ thống
+                    </div>
+                    <div className="text-[13px] font-bold text-red-950 leading-snug mt-0.5">
+                      {error}
+                    </div>
+                  </div>
                 </div>
               )}
               {successInfo && <AlertBanner type="success" message={successInfo} />}
@@ -1509,14 +1522,6 @@ export const PortalPage: React.FC = () => {
                   </span>
                 </label>
               </div>
-
-              {/* Secondary Inline Error Callout right above submit button for mobile view */}
-              {error && (
-                <div className="p-2.5 bg-rose-50 border border-rose-300 rounded-lg text-rose-800 text-xs flex items-start gap-2 shadow-xs">
-                  <span className="font-bold text-rose-700 flex-shrink-0">⚠️ Lưu ý:</span>
-                  <span className="leading-tight">{error}</span>
-                </div>
-              )}
 
               {/* Primary Action Button (Bấm vào kết nối 1-chạm đồng bộ theo Theme Color) */}
               <div className="pt-2">
