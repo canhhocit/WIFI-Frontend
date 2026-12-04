@@ -1309,19 +1309,12 @@ export const PortalPage: React.FC = () => {
               {error && (
                 <div
                   role="alert"
-                  className="animate-shake rounded-lg border border-red-200 border-l-4 border-l-red-700 bg-red-50/95 px-3.5 py-3 shadow-sm flex items-start gap-3"
+                  className="animate-shake rounded border border-red-300 bg-red-50/80 px-3.5 py-2.5 flex items-center gap-2.5"
                 >
-                  <div className="p-1.5 rounded-md bg-red-100 text-red-700 shrink-0 mt-0.5">
-                    <AlertTriangle className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-red-800">
-                      Thông báo hệ thống
-                    </div>
-                    <div className="text-[13px] font-bold text-red-950 leading-snug mt-0.5">
-                      {error}
-                    </div>
-                  </div>
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                  <span className="text-[13px] font-semibold text-red-700 leading-snug">
+                    {error}
+                  </span>
                 </div>
               )}
               {successInfo && <AlertBanner type="success" message={successInfo} />}
