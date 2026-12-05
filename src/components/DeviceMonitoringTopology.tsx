@@ -73,8 +73,8 @@ export const DeviceMonitoringTopology: React.FC<DeviceMonitoringTopologyProps> =
   const [clientSessions, setClientSessions] = useState<GuestSessionDto[]>([]);
 
   // Action state inside modal
-  const [rebootingId, setRebootingId] = useState<number | null>(null);
-  const [revokingId, setRevokingId] = useState<number | null>(null);
+  const [rebootingId, setRebootingId] = useState<string | number | null>(null);
+  const [revokingId, setRevokingId] = useState<string | number | null>(null);
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
   const [meshDevice, setMeshDevice] = useState<NetworkDeviceDto | null>(null);
 

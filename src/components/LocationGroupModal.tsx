@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Tag, Plus, Trash2, X, Check, Loader2, Sparkles } from 'lucide-react';
 import { adminApi } from '../api/adminApi';
-import { LocationGroupDto, CreateLocationGroupRequest } from '../types/models';
+import { EntityId, LocationGroupDto, CreateLocationGroupRequest } from '../types/models';
 
 interface Props {
   isOpen: boolean;
@@ -49,7 +49,7 @@ export const LocationGroupModal: React.FC<Props> = ({ isOpen, onClose, groups, o
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: EntityId) => {
     if (!window.confirm('Bạn có chắc chắn muốn xóa nhóm điểm tùy biến này?')) return;
     try {
       await adminApi.deleteLocationGroup(id);

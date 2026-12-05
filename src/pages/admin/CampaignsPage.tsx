@@ -32,7 +32,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
-import { CampaignDto, CreateCampaignRequest, AdminUnitDto, LocationDto } from '../../types/models';
+import { EntityId, CampaignDto, CreateCampaignRequest, AdminUnitDto, LocationDto } from '../../types/models';
 import { Modal } from '../../components/Modal';
 import { AlertBanner } from '../../components/AlertBanner';
 import { ImageUploadInput } from '../../components/ImageUploadInput';
@@ -198,7 +198,7 @@ export const CampaignsPage: React.FC = () => {
     }
   };
 
-  const handleDeleteCampaign = async (id: number) => {
+  const handleDeleteCampaign = async (id: EntityId) => {
     if (!window.confirm('Bạn có chắc chắn muốn xóa chiến dịch này không? Thao tác không thể hoàn tác.')) return;
     try {
       await adminApi.deleteCampaign(id);
@@ -208,7 +208,7 @@ export const CampaignsPage: React.FC = () => {
     }
   };
 
-  const handleSubmitForApproval = async (id: number) => {
+  const handleSubmitForApproval = async (id: EntityId) => {
     if (!window.confirm('Bạn có chắc chắn muốn gửi trình duyệt chiến dịch này lên cấp có thẩm quyền phê duyệt?')) return;
     try {
       await adminApi.submitCampaign(id);
@@ -1178,7 +1178,7 @@ export const CampaignsPage: React.FC = () => {
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">Chọn Địa bàn (Phường / Xã / Đặc khu):</label>
                 <select
                   value={formData.targetAdminUnitId || ''}
-                  onChange={(e) => setFormData({ ...formData, targetAdminUnitId: e.target.value ? Number(e.target.value) : undefined })}
+                  onChange={(e) => setFormData({ ...formData, targetAdminUnitId: e.target.value || undefined })}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-[#004b87]"
                 >
                   <option value="">-- Chọn Phường / Xã / Đặc khu phát sóng --</option>
@@ -1212,7 +1212,7 @@ export const CampaignsPage: React.FC = () => {
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">Chọn Nhà văn hóa:</label>
                 <select
                   value={formData.targetLocationId || ''}
-                  onChange={(e) => setFormData({ ...formData, targetLocationId: e.target.value ? Number(e.target.value) : undefined })}
+                  onChange={(e) => setFormData({ ...formData, targetLocationId: e.target.value || undefined })}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-[#004b87]"
                 >
                   <option value="">-- Chọn Nhà văn hóa phát sóng --</option>
@@ -1403,7 +1403,7 @@ export const CampaignsPage: React.FC = () => {
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Chọn Địa bàn (Phường / Xã / Đặc khu):</label>
                   <select
                     value={formData.targetAdminUnitId || ''}
-                    onChange={(e) => setFormData({ ...formData, targetAdminUnitId: e.target.value ? Number(e.target.value) : undefined })}
+                    onChange={(e) => setFormData({ ...formData, targetAdminUnitId: e.target.value || undefined })}
                     className="w-full h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-[#004b87]"
                   >
                     <option value="">-- Chọn Phường / Xã / Đặc khu phát sóng --</option>
@@ -1437,7 +1437,7 @@ export const CampaignsPage: React.FC = () => {
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Chọn Nhà văn hóa:</label>
                   <select
                     value={formData.targetLocationId || ''}
-                    onChange={(e) => setFormData({ ...formData, targetLocationId: e.target.value ? Number(e.target.value) : undefined })}
+                    onChange={(e) => setFormData({ ...formData, targetLocationId: e.target.value || undefined })}
                     className="w-full h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-[#004b87]"
                   >
                     <option value="">-- Chọn Nhà văn hóa phát sóng --</option>

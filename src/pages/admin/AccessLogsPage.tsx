@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { adminApi } from '../../api/adminApi';
 import {
+  EntityId,
   AccessLogRetentionDto,
   ArchiveConfigDto,
   LocationDto,
@@ -74,7 +75,7 @@ export const AccessLogsPage: React.FC = () => {
   const [runningArchive, setRunningArchive] = useState<boolean>(false);
   const [testRunType, setTestRunType] = useState<string>('ALL');
   const [testHotDaysOverride, setTestHotDaysOverride] = useState<string>('');
-  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [downloadingId, setDownloadingId] = useState<EntityId | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
@@ -84,7 +85,7 @@ export const AccessLogsPage: React.FC = () => {
   const loadLogs = async (pageIndex = 0, size = pageSize, src = querySource) => {
     setLoading(true);
     try {
-      const parsedLocId = locationId !== 'ALL' ? Number(locationId) : undefined;
+      const parsedLocId = locationId !== 'ALL' ? locationId : undefined;
       const parsedStart = startDate ? new Date(startDate).toISOString() : undefined;
       const parsedEnd = endDate ? new Date(endDate).toISOString() : undefined;
 

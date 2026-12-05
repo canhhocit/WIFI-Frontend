@@ -4,6 +4,7 @@ import { adminApi } from '../../api/adminApi';
 import { Pagination } from '../../components/Pagination';
 import { useRbac } from '../../utils/rbac';
 import {
+  EntityId,
   IncidentTicketDto,
   IncidentSeverity,
   IncidentStatus,
@@ -156,11 +157,11 @@ export const IncidentsPage: React.FC = () => {
   const [showResolveModal, setShowResolveModal] = useState<boolean>(false);
   const [showCloseModal, setShowCloseModal] = useState<boolean>(false);
   const [showReopenModal, setShowReopenModal] = useState<boolean>(false);
-  const [targetIncidentId, setTargetIncidentId] = useState<number | null>(null);
+  const [targetIncidentId, setTargetIncidentId] = useState<EntityId | null>(null);
 
   // Create form state
-  const [createLocationId, setCreateLocationId] = useState<number>(
-    preselectedLocationId ? Number(preselectedLocationId) : 1
+  const [createLocationId, setCreateLocationId] = useState<EntityId>(
+    preselectedLocationId || ''
   );
   const [createTitle, setCreateTitle] = useState<string>('');
   const [createDescription, setCreateDescription] = useState<string>('');
@@ -169,7 +170,7 @@ export const IncidentsPage: React.FC = () => {
   const [createAssignedTo, setCreateAssignedTo] = useState<string>('');
   const [createAssignedGroup, setCreateAssignedGroup] = useState<string>('');
   const [customCreateAssigneeMode, setCustomCreateAssigneeMode] = useState<boolean>(false);
-  const [targetCitizenReportId, setTargetCitizenReportId] = useState<number | null>(null);
+  const [targetCitizenReportId, setTargetCitizenReportId] = useState<EntityId | null>(null);
 
   // Assign form state
   const [assignees, setAssignees] = useState<IncidentAssigneeDto[]>([]);
@@ -315,7 +316,7 @@ export const IncidentsPage: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createTitle.trim()) return;
+    if (!createTitle.trim() || !createLocationId) return;
 
     try {
       const payload: CreateIncidentRequest = {
@@ -451,10 +452,10 @@ export const IncidentsPage: React.FC = () => {
     };
   };
 
-  const getLocationDisplayName = (locationId?: number, locationName?: string) => {
+  const getLocationDisplayName = (locationId?: EntityId, locationName?: string) => {
     if (locationName) return locationName;
     if (!locationId) return 'Chưa xác định';
-    const loc = locations.find((l) => l.id === locationId);
+    const loc = locations.find((l) => String(l.id) === String(locationId));
     return loc ? loc.name : `Nhà văn hóa #${locationId}`;
   };
 
@@ -1214,10 +1215,12 @@ export const IncidentsPage: React.FC = () => {
                     Điểm phát Wi-Fi (Nhà văn hóa) <span className="text-rose-500">*</span>
                   </label>
                   <select
+                    required
                     value={createLocationId}
-                    onChange={(e) => setCreateLocationId(Number(e.target.value))}
+                    onChange={(e) => setCreateLocationId(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition"
                   >
+                    <option value="">-- Chọn điểm phát Wi-Fi --</option>
                     {locations.map((loc) => (
                       <option key={loc.id} value={loc.id}>
                         {loc.name} {loc.locationCode ? `— ${loc.locationCode}` : ''}

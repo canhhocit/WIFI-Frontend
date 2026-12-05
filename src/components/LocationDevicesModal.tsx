@@ -64,7 +64,7 @@ export const LocationDevicesModal: React.FC<LocationDevicesModalProps> = ({
     setAssigning(true);
     setError(null);
     try {
-      await adminApi.assignNetworkDeviceLocation(Number(selectedUnassignedId), {
+      await adminApi.assignNetworkDeviceLocation(selectedUnassignedId, {
         locationId: location.id,
         name: assignName.trim() || undefined,
       });

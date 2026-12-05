@@ -33,7 +33,7 @@ import {
   Clock
 } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
-import { DeviceDto, NetworkDeviceDto, DeviceTopologySummaryDto, GwnClientDto, LocationDto, GwnPortStatus, DeviceDetail } from '../../types/models';
+import { EntityId, DeviceDto, NetworkDeviceDto, DeviceTopologySummaryDto, GwnClientDto, LocationDto, GwnPortStatus, DeviceDetail } from '../../types/models';
 import { AlertBanner } from '../../components/AlertBanner';
 import { DeviceSwapModal } from '../../components/DeviceSwapModal';
 import { DeviceMonitoringTopology } from '../../components/DeviceMonitoringTopology';
@@ -67,7 +67,7 @@ export const DevicesPage: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
-  const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [togglingId, setTogglingId] = useState<EntityId | null>(null);
 
   // Xem chi tiết thiết bị khách (lịch sử phiên cổng chào + khảo sát)
   const [detailDevice, setDetailDevice] = useState<DeviceDto | null>(null);
@@ -101,7 +101,7 @@ export const DevicesPage: React.FC = () => {
   const [refreshingMesh, setRefreshingMesh] = useState(false);
   const [syncSuccessMsg, setSyncSuccessMsg] = useState<string | null>(null);
   const [deviceToReboot, setDeviceToReboot] = useState<NetworkDeviceDto | null>(null);
-  const [rebootingId, setRebootingId] = useState<number | null>(null);
+  const [rebootingId, setRebootingId] = useState<EntityId | null>(null);
 
   // Connected clients state
   const [clientsModalOpen, setClientsModalOpen] = useState(false);
@@ -264,7 +264,7 @@ export const DevicesPage: React.FC = () => {
   useEffect(() => {
     const locId = searchParams.get('locationId');
     if (!locId) return;
-    adminApi.getLocationById(Number(locId))
+    adminApi.getLocationById(locId)
       .then((loc) => openLocation(loc))
       .catch(() => { /* bỏ qua nếu điểm không tồn tại */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { GitMerge, ArrowRight, AlertTriangle, CheckCircle, Loader2, X, Building2, MapPin, Check } from 'lucide-react';
 import { adminApi } from '../api/adminApi';
-import { AdminUnitDto, LocationDto } from '../types/models';
+import { EntityId, AdminUnitDto, LocationDto } from '../types/models';
 
 interface Props {
   isOpen: boolean;
@@ -21,15 +21,15 @@ export const MergeAdminUnitsModal: React.FC<Props> = ({
   locations,
 }) => {
   const [unitTypeFilter, setUnitTypeFilter] = useState<'ALL' | 'PHUONG' | 'XA' | 'DAC_KHU'>('ALL');
-  const [sourceUnitIds, setSourceUnitIds] = useState<number[]>([]);
-  const [targetUnitId, setTargetUnitId] = useState<number | null>(null);
+  const [sourceUnitIds, setSourceUnitIds] = useState<EntityId[]>([]);
+  const [targetUnitId, setTargetUnitId] = useState<EntityId | null>(null);
   const [notes, setNotes] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Map locations count per adminUnitId
   const locationCountMap = useMemo(() => {
-    const map = new Map<number, number>();
+    const map = new Map<EntityId, number>();
     locations.forEach((loc) => {
       if (loc.adminUnitId) {
         map.set(loc.adminUnitId, (map.get(loc.adminUnitId) || 0) + 1);
@@ -52,12 +52,12 @@ export const MergeAdminUnitsModal: React.FC<Props> = ({
 
   // Total locations that will be transferred
   const totalLocationsToMove = useMemo(() => {
-    return sourceUnitIds.reduce((sum, id) => sum + (locationCountMap.get(id) || 0), 0);
+    return sourceUnitIds.reduce<number>((sum, id) => sum + (locationCountMap.get(id) || 0), 0);
   }, [sourceUnitIds, locationCountMap]);
 
   if (!isOpen) return null;
 
-  const handleToggleSource = (id: number) => {
+  const handleToggleSource = (id: EntityId) => {
     if (sourceUnitIds.includes(id)) {
       setSourceUnitIds(sourceUnitIds.filter((item) => item !== id));
     } else {
@@ -68,7 +68,7 @@ export const MergeAdminUnitsModal: React.FC<Props> = ({
     }
   };
 
-  const handleSelectTarget = (id: number) => {
+  const handleSelectTarget = (id: EntityId) => {
     if (sourceUnitIds.includes(id)) {
       setSourceUnitIds(sourceUnitIds.filter((item) => item !== id));
     }

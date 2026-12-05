@@ -1,5 +1,6 @@
 import { request } from './client';
 import {
+  EntityId,
   PortalInitResponse,
   PortalPreviewDataResponse,
   GuestLoginRequest,
@@ -66,11 +67,11 @@ export const portalApi = {
   },
 
   // Surveys on Portal
-  getSurvey: (surveyId: number) => {
+  getSurvey: (surveyId: EntityId) => {
     return request<SurveyDto>(`/v1/portal/surveys/${surveyId}`);
   },
 
-  submitSurvey: (surveyId: number, data: SurveyResponseSubmitRequest) => {
+  submitSurvey: (surveyId: EntityId, data: SurveyResponseSubmitRequest) => {
     return request<SurveyResponseDto>(`/v1/portal/surveys/${surveyId}/submit`, {
       method: 'POST',
       body: JSON.stringify(data),

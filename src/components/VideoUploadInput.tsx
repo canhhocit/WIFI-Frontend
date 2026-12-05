@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Video, 
   UploadCloud, 
@@ -42,6 +42,21 @@ export const VideoUploadInput: React.FC<VideoUploadInputProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const completeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
+      if (completeTimeoutRef.current) {
+        clearTimeout(completeTimeoutRef.current);
+        completeTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   // Phân tích xem có phải link YouTube không
   const getYouTubeEmbedUrl = (url: string): string | null => {
@@ -66,9 +81,18 @@ export const VideoUploadInput: React.FC<VideoUploadInputProps> = ({
 
     setUploading(true);
     setUploadProgress(10);
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current);
+      progressIntervalRef.current = null;
+    }
+    if (completeTimeoutRef.current) {
+      clearTimeout(completeTimeoutRef.current);
+      completeTimeoutRef.current = null;
+    }
+
     try {
       // Giả lập tiến trình mượt mà
-      const interval = setInterval(() => {
+      progressIntervalRef.current = setInterval(() => {
         setUploadProgress((prev) => {
           if (!prev || prev >= 90) return prev;
           return prev + 15;
@@ -76,19 +100,28 @@ export const VideoUploadInput: React.FC<VideoUploadInputProps> = ({
       }, 300);
 
       const res = await adminApi.uploadImage(file, category);
-      clearInterval(interval);
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
       setUploadProgress(100);
 
-      setTimeout(() => {
+      completeTimeoutRef.current = setTimeout(() => {
         onChange(res.url);
         setLinkInput(res.url);
         setUploading(false);
         setUploadProgress(null);
+        completeTimeoutRef.current = null;
       }, 300);
     } catch (err: any) {
       setError(err?.message || 'Không thể tải video lên máy chủ. Vui lòng thử lại.');
       setUploading(false);
       setUploadProgress(null);
+    } finally {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
     }
   };
 

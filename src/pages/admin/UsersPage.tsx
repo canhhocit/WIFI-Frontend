@@ -90,17 +90,17 @@ export const UsersPage: React.FC = () => {
     level2List: AdminUnitDto[],
     level3List: AdminUnitDto[]
   ): AdminUnitDto[] => {
-    const map = new Map<number, AdminUnitDto>();
+    const map = new Map<string, AdminUnitDto>();
 
     const walk = (nodes: AdminUnitDto[], parent?: AdminUnitDto) => {
       for (const node of nodes) {
-        if (!node || typeof node.id !== 'number') continue;
+        if (!node || node.id === undefined || node.id === null) continue;
         const enriched: AdminUnitDto = {
           ...node,
           parentId: node.parentId ?? parent?.id,
           parentName: node.parentName ?? parent?.name,
         };
-        map.set(enriched.id, enriched);
+        map.set(String(enriched.id), enriched);
         if (Array.isArray(node.children) && node.children.length > 0) {
           walk(node.children, enriched);
         }
@@ -109,15 +109,17 @@ export const UsersPage: React.FC = () => {
 
     walk(tree || []);
     for (const d of level2List || []) {
-      if (d && typeof d.id === 'number') {
-        const existing = map.get(d.id);
-        map.set(d.id, { ...existing, ...d });
+      if (d && d.id !== undefined && d.id !== null) {
+        const key = String(d.id);
+        const existing = map.get(key);
+        map.set(key, { ...existing, ...d });
       }
     }
     for (const w of level3List || []) {
-      if (w && typeof w.id === 'number') {
-        const existing = map.get(w.id);
-        map.set(w.id, { ...existing, ...w });
+      if (w && w.id !== undefined && w.id !== null) {
+        const key = String(w.id);
+        const existing = map.get(key);
+        map.set(key, { ...existing, ...w });
       }
     }
 
@@ -230,7 +232,7 @@ export const UsersPage: React.FC = () => {
           fullName: formData.fullName,
           email: formData.email,
           role: formData.role,
-          adminUnitId: formData.adminUnitId ? Number(formData.adminUnitId) : undefined,
+          adminUnitId: formData.adminUnitId || undefined,
           phoneNumber: formData.phoneNumber,
           newPassword: formData.password ? formData.password : undefined,
           enabled: formData.enabled,
@@ -244,7 +246,7 @@ export const UsersPage: React.FC = () => {
           email: formData.email,
           fullName: formData.fullName,
           role: formData.role,
-          adminUnitId: formData.adminUnitId ? Number(formData.adminUnitId) : undefined,
+          adminUnitId: formData.adminUnitId || undefined,
           phoneNumber: formData.phoneNumber,
         };
         await adminApi.createUser(createReq);
@@ -305,11 +307,11 @@ export const UsersPage: React.FC = () => {
       }
     }
     if (selectedUnitFilter !== 'ALL') {
-      const filterId = Number(selectedUnitFilter);
+      const filterId = String(selectedUnitFilter);
       if (!u.adminUnitId) return false;
-      if (u.adminUnitId !== filterId) {
-        const userUnit = adminUnits.find((unit) => unit.id === u.adminUnitId);
-        if (!userUnit || userUnit.parentId !== filterId) {
+      if (String(u.adminUnitId) !== filterId) {
+        const userUnit = adminUnits.find((unit) => String(unit.id) === String(u.adminUnitId));
+        if (!userUnit || String(userUnit.parentId ?? '') !== filterId) {
           return false;
         }
       }
@@ -745,7 +747,7 @@ export const UsersPage: React.FC = () => {
                         value={formData.adminUnitId ? String(formData.adminUnitId) : ''}
                         onChange={(e) => {
                           const val = e.target.value;
-                          setFormData({ ...formData, adminUnitId: val ? Number(val) : '' });
+                          setFormData({ ...formData, adminUnitId: val || '' });
                         }}
                         className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >

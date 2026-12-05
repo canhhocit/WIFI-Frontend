@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Loader2, Router, Radio, Server, Cpu } from 'lucide-react';
 import { adminApi } from '../api/adminApi';
-import { LocationDto, NetworkDeviceDto } from '../types/models';
+import { EntityId, LocationDto, NetworkDeviceDto } from '../types/models';
 import { AlertBanner } from './AlertBanner';
 
 interface NetworkDeviceFormModalProps {
@@ -10,7 +10,7 @@ interface NetworkDeviceFormModalProps {
   onClose: () => void;
   onSuccess: () => void;
   device?: NetworkDeviceDto | null;
-  defaultLocationId?: number;
+  defaultLocationId?: EntityId;
   locations: LocationDto[];
 }
 
@@ -100,7 +100,7 @@ export const NetworkDeviceFormModal: React.FC<NetworkDeviceFormModalProps> = ({
     setError(null);
     try {
       const payload = {
-        locationId: formData.locationId ? Number(formData.locationId) : null,
+        locationId: formData.locationId || null,
         name: formData.name.trim() || undefined,
         deviceType: formData.deviceType,
         macAddress: formData.macAddress.trim().toUpperCase(),

@@ -51,7 +51,7 @@ export const BlacklistPage: React.FC = () => {
     loadData();
   }, [activeFilter, page, pageSize]);
 
-  const handleUnblock = async (id: number, mac: string) => {
+  const handleUnblock = async (id: string | number, mac: string) => {
     if (!window.confirm(`Bạn có chắc chắn muốn gỡ chặn cho thiết bị MAC [${mac}] không?`)) {
       return;
     }

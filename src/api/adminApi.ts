@@ -1,5 +1,6 @@
 import { request } from './client';
 import {
+  EntityId,
   DashboardOverviewDto,
   HourlyTrendDto,
   AuthFunnelStep,
@@ -85,7 +86,7 @@ export const adminApi = {
 
   // Sessions
   getSessions: (params: {
-    locationId?: number;
+    locationId?: EntityId;
     status?: SessionStatus;
     search?: string;
     page?: number;
@@ -105,11 +106,11 @@ export const adminApi = {
     return request<PageResponse<GuestSessionDto>>(`/admin/sessions?${sp.toString()}`);
   },
 
-  getSessionById: (id: number) => {
+  getSessionById: (id: EntityId) => {
     return request<GuestSessionDto>(`/admin/sessions/${id}`);
   },
 
-  revokeSession: (id: number, reason: string) => {
+  revokeSession: (id: EntityId, reason: string) => {
     return request<GuestSessionDto>(`/admin/sessions/${id}/revoke`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
@@ -136,7 +137,7 @@ export const adminApi = {
     return request<LocationDto[]>('/admin/locations/active');
   },
 
-  getLocationById: (id: number) => {
+  getLocationById: (id: EntityId) => {
     return request<LocationDto>(`/admin/locations/${id}`);
   },
 
@@ -159,27 +160,27 @@ export const adminApi = {
     });
   },
 
-  deleteLocationGroup: (id: number) => {
+  deleteLocationGroup: (id: EntityId) => {
     return request<void>(`/v1/admin/location-groups/${id}`, {
       method: 'DELETE',
     });
   },
 
-  updateLocation: (id: number, data: UpdateLocationRequest) => {
+  updateLocation: (id: EntityId, data: UpdateLocationRequest) => {
     return request<LocationDto>(`/admin/locations/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   },
 
-  deleteLocation: (id: number) => {
+  deleteLocation: (id: EntityId) => {
     return request<void>(`/admin/locations/${id}`, {
       method: 'DELETE',
     });
   },
 
   // Devices
-  getDeviceDetail: (id: number) => {
+  getDeviceDetail: (id: EntityId) => {
     return request<DeviceDetail>(`/admin/devices/${id}/detail`);
   },
 
@@ -192,7 +193,7 @@ export const adminApi = {
     return request<PageResponse<DeviceDto>>(`/admin/devices?${sp.toString()}`);
   },
 
-  toggleBlockDevice: (id: number, blocked: boolean) => {
+  toggleBlockDevice: (id: EntityId, blocked: boolean) => {
     return request<DeviceDto>(`/admin/devices/${id}/block?blocked=${blocked}`, {
       method: 'PATCH',
     });
@@ -227,10 +228,10 @@ export const adminApi = {
   getAdminByLevel: (level: number) => {
     return request<AdminUnitDto[]>(`/v1/admin/geography/level/${level}`);
   },
-  getAdminChildren: (parentId: number) => {
+  getAdminChildren: (parentId: EntityId) => {
     return request<AdminUnitDto[]>(`/v1/admin/geography/parent/${parentId}`);
   },
-  mergeAdminUnits: (data: { sourceUnitIds: number[]; targetUnitId: number; notes?: string }) => {
+  mergeAdminUnits: (data: { sourceUnitIds: EntityId[]; targetUnitId: EntityId; notes?: string }) => {
     return request<void>('/v1/admin/geography/merge', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -238,7 +239,7 @@ export const adminApi = {
   },
 
   // Network Infrastructure Devices
-  getNetworkDevices: (params: { type?: string; status?: string; adminUnitId?: number; page?: number; size?: number }) => {
+  getNetworkDevices: (params: { type?: string; status?: string; adminUnitId?: EntityId; page?: number; size?: number }) => {
     const sp = new URLSearchParams();
     if (params.type) sp.append('type', params.type);
     if (params.status) sp.append('status', params.status);
@@ -249,11 +250,11 @@ export const adminApi = {
     return request<PageResponse<NetworkDeviceDto>>(`/v1/admin/network-devices?${sp.toString()}`);
   },
 
-  getNetworkDeviceById: (id: number) => {
+  getNetworkDeviceById: (id: EntityId) => {
     return request<NetworkDeviceDto>(`/v1/admin/network-devices/${id}`);
   },
 
-  getNetworkDevicesByLocation: (locationId: number) => {
+  getNetworkDevicesByLocation: (locationId: EntityId) => {
     return request<NetworkDeviceDto[]>(`/v1/admin/network-devices/location/${locationId}`);
   },
 
@@ -268,14 +269,14 @@ export const adminApi = {
     });
   },
 
-  updateNetworkDevice: (id: number, data: NetworkDeviceUpsertRequest) => {
+  updateNetworkDevice: (id: EntityId, data: NetworkDeviceUpsertRequest) => {
     return request<NetworkDeviceDto>(`/v1/admin/network-devices/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   },
 
-  assignNetworkDeviceLocation: (id: number, data: AssignDeviceLocationRequest) => {
+  assignNetworkDeviceLocation: (id: EntityId, data: AssignDeviceLocationRequest) => {
     return request<NetworkDeviceDto>(`/v1/admin/network-devices/${id}/assign-location`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -308,23 +309,23 @@ export const adminApi = {
   },
 
   // "AP theo cổng GWN" của ĐÚNG một địa điểm (router GWN gắn với điểm đó) — dùng cho màn chi tiết điểm.
-  getGwnPortStatusByLocation: (locationId: number) => {
+  getGwnPortStatusByLocation: (locationId: EntityId) => {
     return request<GwnPortStatus>(`/v1/admin/network-devices/location/${locationId}/gwn-ports`);
   },
 
   // Client đang kết nối (từ GDMS) của router GWN tại điểm — để liệt kê + thống kê theo cổng/AP.
-  getConnectedClientsByLocation: (locationId: number) => {
+  getConnectedClientsByLocation: (locationId: EntityId) => {
     return request<GwnClientDto[]>(`/v1/admin/network-devices/location/${locationId}/connected-clients`);
   },
 
-  rebootNetworkDevice: (id: number) => {
+  rebootNetworkDevice: (id: EntityId) => {
     return request<NetworkDeviceDto>(`/v1/admin/network-devices/${id}/reboot`, {
       method: 'POST',
     });
   },
 
   // Lấy danh sách client & RSSI từ GWN Cloud
-  getConnectedClientsFromCloud: (deviceId: number) => {
+  getConnectedClientsFromCloud: (deviceId: EntityId) => {
     return request<GwnClientDto[]>(`/v1/admin/network-devices/${deviceId}/clients`);
   },
 
@@ -363,12 +364,12 @@ export const adminApi = {
   },
 
   // Đọc trực tiếp mesh AP (SSID, kênh, client, RSSI, uptime) qua API của thiết bị
-  getMeshApSnapshot: (deviceId: number, refresh = true) => {
+  getMeshApSnapshot: (deviceId: EntityId, refresh = true) => {
     return request<MeshApSnapshotDto>(`/v1/admin/network-devices/${deviceId}/mesh?refresh=${refresh}`);
   },
 
   // Nâng cấp firmware hàng loạt
-  upgradeFirmwareOnCloud: (deviceIds: number[], targetFirmware: string) => {
+  upgradeFirmwareOnCloud: (deviceIds: EntityId[], targetFirmware: string) => {
     return request<GwnUpgradeResult>('/v1/admin/network-devices/upgrade-firmware', {
       method: 'POST',
       body: JSON.stringify({ deviceIds, targetFirmware }),
@@ -501,7 +502,7 @@ export const adminApi = {
     return request<PageResponse<CampaignDto>>(`/v1/admin/campaigns?${sp.toString()}`);
   },
 
-  getCampaignById: (id: number) => {
+  getCampaignById: (id: EntityId) => {
     return request<CampaignDto>(`/v1/admin/campaigns/${id}`);
   },
 
@@ -512,34 +513,34 @@ export const adminApi = {
     });
   },
 
-  submitCampaign: (id: number) => {
+  submitCampaign: (id: EntityId) => {
     return request<CampaignDto>(`/v1/admin/campaigns/${id}/submit`, {
       method: 'POST',
     });
   },
 
-  approveCampaign: (id: number, data?: ApproveCampaignRequest) => {
+  approveCampaign: (id: EntityId, data?: ApproveCampaignRequest) => {
     return request<CampaignDto>(`/v1/admin/campaigns/${id}/approve`, {
       method: 'POST',
       body: JSON.stringify(data || {}),
     });
   },
 
-  rejectCampaign: (id: number, data?: ApproveCampaignRequest) => {
+  rejectCampaign: (id: EntityId, data?: ApproveCampaignRequest) => {
     return request<CampaignDto>(`/v1/admin/campaigns/${id}/reject`, {
       method: 'POST',
       body: JSON.stringify(data || {}),
     });
   },
 
-  updateCampaign: (id: number, data: CreateCampaignRequest) => {
+  updateCampaign: (id: EntityId, data: CreateCampaignRequest) => {
     return request<CampaignDto>(`/v1/admin/campaigns/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   },
 
-  deleteCampaign: (id: number) => {
+  deleteCampaign: (id: EntityId) => {
     return request<void>(`/v1/admin/campaigns/${id}`, {
       method: 'DELETE',
     });
@@ -555,30 +556,30 @@ export const adminApi = {
     return request<PageResponse<SurveyDto>>(`/v1/admin/surveys?${sp.toString()}`);
   },
 
-  getSurveyById: (id: number) => {
+  getSurveyById: (id: EntityId) => {
     return request<SurveyDto>(`/v1/admin/surveys/${id}`);
   },
 
-  createSurvey: (data: SurveyDto) => {
+  createSurvey: (data: Omit<SurveyDto, 'id'> & { id?: EntityId }) => {
     return request<SurveyDto>('/v1/admin/surveys', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   },
 
-  toggleSurvey: (id: number) => {
+  toggleSurvey: (id: EntityId) => {
     return request<SurveyDto>(`/v1/admin/surveys/${id}/toggle`, {
       method: 'PATCH',
     });
   },
 
-  deleteSurvey: (id: number) => {
+  deleteSurvey: (id: EntityId) => {
     return request<void>(`/v1/admin/surveys/${id}`, {
       method: 'DELETE',
     });
   },
 
-  exportSurveyResponsesExcel: async (id: number, title?: string) => {
+  exportSurveyResponsesExcel: async (id: EntityId, title?: string) => {
     const token = localStorage.getItem('admin_token');
     const res = await fetch(`/api/v1/admin/surveys/${id}/export/excel`, {
       headers: {
@@ -599,7 +600,7 @@ export const adminApi = {
     window.URL.revokeObjectURL(url);
   },
 
-  exportSurveyResponsesCsv: async (id: number) => {
+  exportSurveyResponsesCsv: async (id: EntityId) => {
     const token = localStorage.getItem('admin_token');
     const res = await fetch(`/api/v1/admin/surveys/${id}/export/csv`, {
       headers: {
@@ -618,11 +619,11 @@ export const adminApi = {
     window.URL.revokeObjectURL(url);
   },
 
-  getSurveyAnalytics: (id: number) => {
+  getSurveyAnalytics: (id: EntityId) => {
     return request<SurveyAnalyticsDto>(`/v1/admin/surveys/${id}/analytics`);
   },
 
-  getSurveyResponses: (id: number, locationId?: number, page = 0, size = 20) => {
+  getSurveyResponses: (id: EntityId, locationId?: EntityId, page = 0, size = 20) => {
     const sp = new URLSearchParams();
     sp.append('page', page.toString());
     sp.append('size', size.toString());
@@ -646,11 +647,11 @@ export const adminApi = {
     });
   },
 
-  getPortalTemplateVersions: (templateId: number) => {
+  getPortalTemplateVersions: (templateId: EntityId) => {
     return request<PortalTemplateVersionDto[]>(`/v1/admin/portal-templates/${templateId}/versions`);
   },
 
-  rollbackPortalTemplateVersion: (templateId: number, versionNumber: number) => {
+  rollbackPortalTemplateVersion: (templateId: EntityId, versionNumber: number) => {
     return request<PortalTemplateDto>(`/v1/admin/portal-templates/${templateId}/rollback/${versionNumber}`, {
       method: 'POST',
     });
@@ -677,7 +678,7 @@ export const adminApi = {
     return request<PageResponse<IncidentTicketDto>>(`/v1/admin/incidents?${sp.toString()}`);
   },
 
-  getIncidentById: (id: number) => {
+  getIncidentById: (id: EntityId) => {
     return request<IncidentTicketDto>(`/v1/admin/incidents/${id}`);
   },
 
@@ -692,28 +693,28 @@ export const adminApi = {
     });
   },
 
-  assignIncident: (id: number, data: AssignIncidentRequest) => {
+  assignIncident: (id: EntityId, data: AssignIncidentRequest) => {
     return request<IncidentTicketDto>(`/v1/admin/incidents/${id}/assign`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   },
 
-  resolveIncident: (id: number, data: ResolveIncidentRequest) => {
+  resolveIncident: (id: EntityId, data: ResolveIncidentRequest) => {
     return request<IncidentTicketDto>(`/v1/admin/incidents/${id}/resolve`, {
       method: 'POST',
       body: JSON.stringify(data),
     });
   },
 
-  closeIncident: (id: number, data?: { note?: string }) => {
+  closeIncident: (id: EntityId, data?: { note?: string }) => {
     return request<IncidentTicketDto>(`/v1/admin/incidents/${id}/close`, {
       method: 'POST',
       body: JSON.stringify(data || {}),
     });
   },
 
-  reopenIncident: (id: number, data?: { reason?: string }) => {
+  reopenIncident: (id: EntityId, data?: { reason?: string }) => {
     return request<IncidentTicketDto>(`/v1/admin/incidents/${id}/reopen`, {
       method: 'POST',
       body: JSON.stringify(data || {}),
@@ -721,7 +722,7 @@ export const adminApi = {
   },
 
   // Quản lý danh sách phản ánh người dân
-  getCitizenReports: (params: { locationId?: number; status?: string; page?: number; size?: number } = {}) => {
+  getCitizenReports: (params: { locationId?: EntityId; status?: string; page?: number; size?: number } = {}) => {
     const sp = new URLSearchParams();
     if (params.locationId) sp.append('locationId', params.locationId.toString());
     if (params.status) sp.append('status', params.status);
@@ -746,14 +747,14 @@ export const adminApi = {
     });
   },
 
-  unblockMac: (id: number) => {
+  unblockMac: (id: EntityId) => {
     return request<MacBlacklistDto>(`/v1/admin/blacklist/${id}/unblock`, {
       method: 'PUT',
     });
   },
 
   // Legal 12-Month Access Logs
-  searchAccessLogs: (params: { clientMac?: string; locationId?: number; startDate?: string; endDate?: string; source?: string; page?: number; size?: number }) => {
+  searchAccessLogs: (params: { clientMac?: string; locationId?: EntityId; startDate?: string; endDate?: string; source?: string; page?: number; size?: number }) => {
     const sp = new URLSearchParams();
     if (params.clientMac) sp.append('clientMac', params.clientMac);
     if (params.locationId) sp.append('locationId', params.locationId.toString());
@@ -811,7 +812,7 @@ export const adminApi = {
     });
   },
 
-  downloadArchiveZip: async (id: number, fallbackFilename = `archive_${id}.zip`) => {
+  downloadArchiveZip: async (id: EntityId, fallbackFilename = `archive_${id}.zip`) => {
     const token = localStorage.getItem('admin_token');
     const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api';
     const res = await fetch(`${baseUrl}/v1/admin/archives/${id}/download`, {
@@ -898,7 +899,7 @@ export const adminApi = {
     return request<PageResponse<AdminUserDto>>(`/v1/admin/users?${sp.toString()}`);
   },
 
-  getUserById: (id: number) => {
+  getUserById: (id: EntityId) => {
     return request<AdminUserDto>(`/v1/admin/users/${id}`);
   },
 
@@ -909,26 +910,26 @@ export const adminApi = {
     });
   },
 
-  updateUser: (id: number, data: UpdateAdminUserRequest) => {
+  updateUser: (id: EntityId, data: UpdateAdminUserRequest) => {
     return request<AdminUserDto>(`/v1/admin/users/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   },
 
-  toggleUserStatus: (id: number) => {
+  toggleUserStatus: (id: EntityId) => {
     return request<AdminUserDto>(`/v1/admin/users/${id}/toggle-status`, {
       method: 'PATCH',
     });
   },
 
-  unlockUser: (id: number) => {
+  unlockUser: (id: EntityId) => {
     return request<AdminUserDto>(`/v1/admin/users/${id}/unlock`, {
       method: 'PATCH',
     });
   },
 
-  deleteUser: (id: number) => {
+  deleteUser: (id: EntityId) => {
     return request<void>(`/v1/admin/users/${id}`, {
       method: 'DELETE',
     });
@@ -950,20 +951,20 @@ export const adminApi = {
     });
   },
 
-  updateDnsRule: (id: number, data: CreateDnsDomainRuleRequest) => {
+  updateDnsRule: (id: EntityId, data: CreateDnsDomainRuleRequest) => {
     return request<DnsDomainRuleDto>(`/v1/admin/dns-domains/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   },
 
-  toggleDnsRule: (id: number) => {
+  toggleDnsRule: (id: EntityId) => {
     return request<DnsDomainRuleDto>(`/v1/admin/dns-domains/${id}/toggle`, {
       method: 'PATCH',
     });
   },
 
-  deleteDnsRule: (id: number) => {
+  deleteDnsRule: (id: EntityId) => {
     return request<void>(`/v1/admin/dns-domains/${id}`, {
       method: 'DELETE',
     });

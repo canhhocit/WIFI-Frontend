@@ -1,3 +1,4 @@
+export type EntityId = string | number;
 export type SessionStatus = 'PENDING' | 'AUTHORIZED' | 'REVOKED' | 'EXPIRED' | 'FAILED';
 
 export interface AuthFunnelStep {
@@ -9,7 +10,7 @@ export interface AuthFunnelStep {
 }
 
 export interface LocationDto {
-  id: number;
+  id: EntityId;
   slug: string;
   name: string;
   address?: string;
@@ -22,7 +23,7 @@ export interface LocationDto {
   promoBannerUrl?: string;
   backgroundImageUrl?: string;
   promoActionUrl?: string;
-  adminUnitId?: number;
+  adminUnitId?: EntityId;
   adminUnitName?: string;
   locationCode?: string;
   latitude?: number;
@@ -48,8 +49,8 @@ export interface LocationDto {
 }
 
 export interface AdminUnitDto {
-  id: number;
-  parentId?: number;
+  id: EntityId;
+  parentId?: EntityId;
   parentName?: string;
   code: string;
   name: string;
@@ -62,13 +63,13 @@ export interface AdminUnitDto {
 }
 
 export interface LocationGroupDto {
-  id: number;
+  id: EntityId;
   name: string;
   code: string;
   description?: string;
   color: string;
   locationCount: number;
-  locationIds?: number[];
+  locationIds?: EntityId[];
   createdAt: string;
   updatedAt: string;
 }
@@ -78,12 +79,12 @@ export interface CreateLocationGroupRequest {
   code: string;
   description?: string;
   color?: string;
-  locationIds?: number[];
+  locationIds?: EntityId[];
 }
 
 export interface NetworkDeviceDto {
-  id: number;
-  locationId?: number;
+  id: EntityId;
+  locationId?: EntityId;
   locationName?: string;
   locationCode?: string;
   adminUnitName?: string;
@@ -126,7 +127,7 @@ export interface GwnPortStatus {
 }
 
 export interface NetworkDeviceUpsertRequest {
-  locationId?: number | null;
+  locationId?: EntityId | null;
   name?: string;
   deviceType: string;
   macAddress: string;
@@ -139,7 +140,7 @@ export interface NetworkDeviceUpsertRequest {
 }
 
 export interface AssignDeviceLocationRequest {
-  locationId?: number | null;
+  locationId?: EntityId | null;
   name?: string;
   gwnNetworkId?: string;
 }
@@ -181,7 +182,7 @@ export interface MeshApClient {
 
 /** Trạng thái mesh AP đọc trực tiếp từ thiết bị (API ubus) */
 export interface MeshApSnapshotDto {
-  deviceId: number;
+  deviceId: EntityId;
   host?: string;
   monitoringMode: 'LIVE' | 'UNREACHABLE' | 'AUTH_FAILED' | 'ERROR' | 'NOT_CONFIGURED' | 'DISABLED' | string;
   message?: string;
@@ -210,9 +211,9 @@ export interface DeviceSyncSummaryDto {
 }
 
 export interface DeviceSwapRequest {
-  locationId: number;
-  oldDeviceId?: number;
-  newDeviceId?: number;
+  locationId: EntityId;
+  oldDeviceId?: EntityId;
+  newDeviceId?: EntityId;
   oldDeviceAction?: 'DECOMMISSION' | 'UNASSIGN';
   deviceType: string;
   newSerialNumber?: string;
@@ -265,7 +266,7 @@ export interface CreateLocationRequest {
   name: string;
   address?: string;
   description?: string;
-  adminUnitId?: number;
+  adminUnitId?: EntityId;
   locationCode?: string;
   latitude?: number;
   longitude?: number;
@@ -288,7 +289,7 @@ export interface UpdateLocationRequest {
   name: string;
   address?: string;
   description?: string;
-  adminUnitId?: number;
+  adminUnitId?: EntityId;
   locationCode?: string;
   latitude?: number;
   longitude?: number;
@@ -308,7 +309,7 @@ export interface UpdateLocationRequest {
 }
 
 export interface DeviceDto {
-  id: number;
+  id: EntityId;
   macAddress: string;
   ipAddress?: string;
   hostname?: string;
@@ -343,7 +344,7 @@ export interface DeviceSurveyAnswer {
 }
 
 export interface DeviceSurveyResponse {
-  surveyId?: number | null;
+  surveyId?: EntityId | null;
   surveyTitle?: string | null;
   submittedAt?: string | null;
   answers: DeviceSurveyAnswer[];
@@ -367,12 +368,12 @@ export interface SessionSyncSummaryDto {
 }
 
 export interface GuestSessionDto {
-  id: number;
+  id: EntityId;
   sessionToken: string;
-  locationId: number;
+  locationId: EntityId;
   locationName: string;
   locationSlug: string;
-  deviceId?: number;
+  deviceId?: EntityId;
   macAddress: string;
   ipAddress: string;
   guestName?: string;
@@ -425,7 +426,7 @@ export interface GuestLoginRequest {
 }
 
 export interface GuestLoginResponse {
-  sessionId: number;
+  sessionId: EntityId;
   sessionToken: string;
   status: SessionStatus;
   simulated: boolean;
@@ -452,13 +453,13 @@ export interface GuestSessionStatusResponse {
 }
 
 export interface AdminUserDto {
-  id: number;
+  id: EntityId;
   username: string;
   email: string;
   fullName: string;
   role: string;
   enabled: boolean;
-  adminUnitId?: number;
+  adminUnitId?: EntityId;
   adminUnitName?: string;
   phoneNumber?: string;
   failedLoginAttempts?: number;
@@ -500,8 +501,8 @@ export interface MockGatewayConfigDto {
 }
 
 export interface GatewayTransactionDto {
-  id: number;
-  sessionId?: number;
+  id: EntityId;
+  sessionId?: EntityId;
   operation: string;
   adapterType: string;
   simulated: boolean;
@@ -514,7 +515,7 @@ export interface GatewayTransactionDto {
 }
 
 export interface AuditEventDto {
-  id: number;
+  id: EntityId;
   action: string;
   actorUsername: string;
   clientIp?: string;
@@ -585,15 +586,15 @@ export interface PageResponse<T> {
 }
 
 export interface CampaignDto {
-  id: number;
+  id: EntityId;
   title: string;
   description?: string;
   bannerUrl?: string;
   galleryUrls?: string[];
   videoUrl?: string;
   actionUrl?: string;
-  targetAdminUnitId?: number;
-  targetLocationId?: number;
+  targetAdminUnitId?: EntityId;
+  targetLocationId?: EntityId;
   priority: number;
   startTime: string;
   endTime: string;
@@ -613,8 +614,8 @@ export interface CreateCampaignRequest {
   galleryUrls?: string[];
   videoUrl?: string;
   actionUrl?: string;
-  targetAdminUnitId?: number;
-  targetLocationId?: number;
+  targetAdminUnitId?: EntityId;
+  targetLocationId?: EntityId;
   priority?: number;
   startTime: string;
   endTime: string;
@@ -626,16 +627,16 @@ export interface ApproveCampaignRequest {
 }
 
 export interface SurveyBranchingRuleDto {
-  id?: number;
-  questionId?: number;
+  id?: EntityId;
+  questionId?: EntityId;
   conditionValue: string;
-  nextQuestionId?: number;
+  nextQuestionId?: EntityId;
   terminateSurvey: boolean;
 }
 
 export interface SurveyQuestionDto {
-  id?: number;
-  surveyId?: number;
+  id?: EntityId;
+  surveyId?: EntityId;
   questionText: string;
   questionType: 'SINGLE_CHOICE' | 'MULTI_CHOICE' | 'TEXT' | 'RATING';
   optionsJson?: string;
@@ -645,8 +646,8 @@ export interface SurveyQuestionDto {
 }
 
 export interface SurveyDto {
-  id: number;
-  campaignId?: number;
+  id: EntityId;
+  campaignId?: EntityId;
   title: string;
   description?: string;
   maxResponsesQuota?: number;
@@ -661,15 +662,15 @@ export interface SurveyDto {
 }
 
 export interface SurveyResponseSubmitRequest {
-  locationId?: number;
+  locationId?: EntityId;
   clientMac: string;
   answers: Record<string, any>;
 }
 
 export interface SurveyResponseDto {
-  id: number;
-  surveyId: number;
-  locationId?: number;
+  id: EntityId;
+  surveyId: EntityId;
+  locationId?: EntityId;
   locationName?: string;
   clientMac: string;
   answersJson: string;
@@ -677,7 +678,7 @@ export interface SurveyResponseDto {
 }
 
 export interface TextFeedbackItemDto {
-  responseId: number;
+  responseId: EntityId;
   locationName: string;
   clientMac: string;
   submittedAt: string;
@@ -685,7 +686,7 @@ export interface TextFeedbackItemDto {
 }
 
 export interface QuestionAnalyticsDto {
-  questionId: number;
+  questionId: EntityId;
   questionText: string;
   questionType: 'SINGLE_CHOICE' | 'MULTI_CHOICE' | 'RATING' | 'TEXT';
   required: boolean;
@@ -698,7 +699,7 @@ export interface QuestionAnalyticsDto {
 }
 
 export interface SurveyAnalyticsDto {
-  surveyId: number;
+  surveyId: EntityId;
   surveyTitle: string;
   totalResponses: number;
   maxResponsesQuota: number;
@@ -709,7 +710,7 @@ export interface SurveyAnalyticsDto {
 }
 
 export interface PortalTemplateDto {
-  id?: number;
+  id?: EntityId;
   name: string;
   templateType: 'DEFAULT' | 'CULTURAL' | 'BANNER_SURVEY' | 'VIDEO_AD';
   themeColor: string;
@@ -726,8 +727,8 @@ export interface PortalTemplateDto {
 }
 
 export interface PortalTemplateVersionDto {
-  id: number;
-  templateId: number;
+  id: EntityId;
+  templateId: EntityId;
   versionNumber: number;
   versionName?: string;
   snapshotJson: string;
@@ -757,9 +758,9 @@ export interface OtpResultDto {
 // ================= Phase 4: Telemetry, Alert Matrix, Incidents & GIS =================
 
 export interface TelemetryMetricDto {
-  id: number;
-  deviceId: number;
-  locationId: number;
+  id: EntityId;
+  deviceId: EntityId;
+  locationId: EntityId;
   cpuUsagePercent: number;
   memoryUsagePercent: number;
   pingLatencyMs: number;
@@ -772,8 +773,8 @@ export interface TelemetryMetricDto {
 }
 
 export interface IngestTelemetryRequest {
-  deviceId: number;
-  locationId: number;
+  deviceId: EntityId;
+  locationId: EntityId;
   cpuUsagePercent: number;
   memoryUsagePercent: number;
   pingLatencyMs: number;
@@ -785,7 +786,7 @@ export interface IngestTelemetryRequest {
 }
 
 export interface AlertRuleDto {
-  id: number;
+  id: EntityId;
   name: string;
   metricType: 'CPU' | 'MEMORY' | 'LATENCY' | 'PACKET_LOSS' | 'OFFLINE';
   thresholdValue: number;
@@ -801,11 +802,11 @@ export type IncidentStatus = 'OPEN' | 'NEW' | 'ASSIGNED' | 'IN_PROGRESS' | 'RESO
 export type RootCauseCategory = 'POWER_OUTAGE' | 'FIBER_CUT' | 'HARDWARE_FAILURE' | 'CONFIG_ERROR' | 'UNKNOWN' | string;
 
 export interface IncidentTicketDto {
-  id: number;
+  id: EntityId;
   ticketCode: string;
-  locationId: number;
+  locationId: EntityId;
   locationName?: string;
-  deviceId?: number;
+  deviceId?: EntityId;
   deviceMac?: string;
   title: string;
   description?: string;
@@ -826,8 +827,8 @@ export interface IncidentTicketDto {
 }
 
 export interface IncidentUpdateDto {
-  id: number;
-  ticketId: number;
+  id: EntityId;
+  ticketId: EntityId;
   updatedBy: string;
   previousStatus?: string;
   newStatus?: string;
@@ -838,15 +839,15 @@ export interface IncidentUpdateDto {
 }
 
 export interface CreateIncidentRequest {
-  locationId: number;
-  deviceId?: number;
+  locationId: EntityId;
+  deviceId?: EntityId;
   title: string;
   description?: string;
   severity: IncidentSeverity;
   incidentType?: string;
   assignedTo?: string;
   assignedGroup?: string;
-  citizenReportId?: number;
+  citizenReportId?: EntityId;
 }
 
 export interface AssignIncidentRequest {
@@ -856,7 +857,7 @@ export interface AssignIncidentRequest {
 }
 
 export interface IncidentAssigneeDto {
-  id: number;
+  id: EntityId;
   username: string;
   fullName: string;
   role: string;
@@ -878,7 +879,7 @@ export type CitizenIssueType =
   | 'OTHER';
 
 export interface CreateCitizenReportRequest {
-  locationId?: number;
+  locationId?: EntityId;
   locationSlug?: string;
   issueType: CitizenIssueType;
   description?: string;
@@ -889,7 +890,7 @@ export interface CreateCitizenReportRequest {
 }
 
 export interface CitizenReportResponse {
-  reportId: number;
+  reportId: EntityId;
   incidentCreated: boolean;
   ticketCode?: string;
   locationName: string;
@@ -897,8 +898,8 @@ export interface CitizenReportResponse {
 }
 
 export interface CitizenReportDto {
-  id: number;
-  locationId?: number;
+  id: EntityId;
+  locationId?: EntityId;
   locationName: string;
   clientMac?: string;
   clientIp?: string;
@@ -907,7 +908,7 @@ export interface CitizenReportDto {
   issueType: CitizenIssueType;
   description?: string;
   status: 'PENDING' | 'AGGREGATED_TO_INCIDENT' | 'RESOLVED';
-  incidentTicketId?: number;
+  incidentTicketId?: EntityId;
   ticketCode?: string;
   createdAt: string;
 }
@@ -922,14 +923,14 @@ export interface SlaMetricsDto {
 }
 
 export interface GisLocationPinDto {
-  id: number;
+  id: EntityId;
   slug: string;
   name: string;
   locationCode?: string;
   address?: string;
   latitude?: number;
   longitude?: number;
-  adminUnitId?: number;
+  adminUnitId?: EntityId;
   adminUnitName?: string;
   districtName?: string;
   active: boolean;
@@ -944,7 +945,7 @@ export interface GisLocationPinDto {
 // ================= Phase 5: Blacklist, 12-Month Access Logs & RADIUS =================
 
 export interface MacBlacklistDto {
-  id: number;
+  id: EntityId;
   macAddress: string;
   reason: string;
   blockedBy: string;
@@ -958,12 +959,12 @@ export interface CreateBlacklistRequest {
 }
 
 export interface AccessLogRetentionDto {
-  id: number;
-  sessionId?: number;
+  id: EntityId;
+  sessionId?: EntityId;
   sessionToken?: string;
   clientMac: string;
   clientIp: string;
-  locationId?: number;
+  locationId?: EntityId;
   locationName?: string;
   phoneNumber?: string;
   authenticatedAt: string;
@@ -996,7 +997,7 @@ export interface OpenSearchSyncResultDto {
 }
 
 export interface LogArchiveBatchDto {
-  id: number;
+  id: EntityId;
   archiveType: 'ACCESS_LOG' | 'GATEWAY_TX' | 'AUDIT_EVENT' | 'GUEST_SESSION' | string;
   archiveTypeLabel: string;
   periodKey: string;
@@ -1061,7 +1062,7 @@ export interface ArchiveRunResultDto {
 }
 
 export interface RadiusClientDto {
-  id: number;
+  id: EntityId;
   clientName: string;
   ipAddress: string;
   sharedSecret: string;
@@ -1083,7 +1084,7 @@ export interface CreateRadiusClientRequest {
 // ================= Phase 6: Government Reporting (Sở TT&TT / UBND TP Hải Phòng) =================
 
 export interface DistrictStatDto {
-  districtId: number;
+  districtId: EntityId;
   districtName: string;
   totalLocations: number;
   onlineLocations: number;
@@ -1112,7 +1113,7 @@ export interface GovernmentReportDto {
 }
 
 export interface GovernmentReportHistoryDto {
-  id: number;
+  id: EntityId;
   reportCode: string;
   title: string;
   period?: string;
@@ -1156,7 +1157,7 @@ export interface CreateAdminUserRequest {
   email: string;
   fullName: string;
   role: AdminRoleType;
-  adminUnitId?: number;
+  adminUnitId?: EntityId;
   phoneNumber?: string;
 }
 
@@ -1164,14 +1165,14 @@ export interface UpdateAdminUserRequest {
   fullName: string;
   email: string;
   role: AdminRoleType;
-  adminUnitId?: number;
+  adminUnitId?: EntityId;
   phoneNumber?: string;
   newPassword?: string;
   enabled?: boolean;
 }
 
 export interface DnsDomainRuleDto {
-  id: number;
+  id: EntityId;
   domainName: string;
   ruleType: 'BLOCKLIST' | 'WHITELIST';
   category?: string;
@@ -1192,7 +1193,7 @@ export interface CreateDnsDomainRuleRequest {
 }
 
 export interface SystemSettingDto {
-  id: number;
+  id: EntityId;
   settingKey: string;
   settingValue: string;
   description?: string;
@@ -1206,7 +1207,7 @@ export interface UpdateSystemSettingRequest {
 }
 
 export interface RolePermissionDto {
-  id: number;
+  id: EntityId;
   roleName: string;
   moduleName: string;
   canView: boolean;

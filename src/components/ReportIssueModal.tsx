@@ -16,13 +16,13 @@ import {
 } from 'lucide-react';
 import { Modal } from './Modal';
 import { portalApi } from '../api/portalApi';
-import { CitizenIssueType, CitizenReportResponse } from '../types/models';
+import { EntityId, CitizenIssueType, CitizenReportResponse } from '../types/models';
 
 interface ReportIssueModalProps {
   isOpen: boolean;
   onClose: () => void;
   locationName?: string;
-  locationId?: number;
+  locationId?: EntityId;
   locationSlug?: string;
   clientMac?: string;
   clientIp?: string;

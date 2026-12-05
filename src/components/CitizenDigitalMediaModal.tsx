@@ -411,9 +411,9 @@ export const CitizenDigitalMediaModal: React.FC<Props> = ({
           </button>
 
           <div className="flex items-center gap-2">
-            {campaign.actionUrl && (
+            {campaign.actionUrl && /^https?:\/\//i.test(campaign.actionUrl.trim()) && (
               <a
-                href={campaign.actionUrl}
+                href={campaign.actionUrl.trim()}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2 bg-[#a81c1c] hover:bg-[#8f1818] text-white rounded-lg text-xs font-bold transition shadow-xs cursor-pointer"

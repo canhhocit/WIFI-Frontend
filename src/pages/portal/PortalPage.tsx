@@ -24,7 +24,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { portalApi } from '../../api/portalApi';
-import { PortalInitResponse } from '../../types/models';
+import { EntityId, PortalInitResponse } from '../../types/models';
 import { AlertBanner } from '../../components/AlertBanner';
 import { VietnamFlag } from '../../components/VietnamFlag';
 import { ViettelLogo } from '../../components/ViettelLogo';
@@ -116,6 +116,10 @@ function isDarkHex(color: string | undefined | null): boolean {
   return luminance < 0.55;
 }
 
+function isSafeHttpUrl(url?: string | null): url is string {
+  return Boolean(url && /^https?:\/\//i.test(url.trim()));
+}
+
 export const PortalPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -171,19 +175,19 @@ export const PortalPage: React.FC = () => {
   // Survey State
   const [surveyAnswers, setSurveyAnswers] = useState<Record<string, any>>({});
   const [surveySubmitted, setSurveySubmitted] = useState(false);
-  const [missingQuestionId, setMissingQuestionId] = useState<number | null>(null);
+  const [missingQuestionId, setMissingQuestionId] = useState<EntityId | null>(null);
   const visibleSurveyQuestions = useMemo(() => {
     const questions = portalData?.activeSurvey?.questions || [];
     if (!questions.some((question) => question.branchingRules?.length)) return questions;
 
-    const questionsById = new Map(questions.filter((question) => question.id != null).map((question) => [question.id as number, question]));
+    const questionsById = new Map(questions.filter((question) => question.id != null).map((question) => [String(question.id), question]));
     const visible: typeof questions = [];
-    const visited = new Set<number>();
+    const visited = new Set<string>();
     let current: (typeof questions)[number] | undefined = questions[0];
 
     while (current && visible.length <= questions.length) {
-      if (current.id == null || visited.has(current.id)) break;
-      visited.add(current.id);
+      if (current.id == null || visited.has(String(current.id))) break;
+      visited.add(String(current.id));
       visible.push(current);
 
       const answer = surveyAnswers[current.id.toString()];
@@ -192,9 +196,9 @@ export const PortalPage: React.FC = () => {
       if (matchingRule?.terminateSurvey) break;
 
       if (matchingRule?.nextQuestionId != null) {
-        current = questionsById.get(matchingRule.nextQuestionId);
+        current = questionsById.get(String(matchingRule.nextQuestionId));
       } else {
-        const currentIndex = questions.findIndex((question) => question.id === current?.id);
+        const currentIndex = questions.findIndex((question) => String(question.id) === String(current?.id));
         current = questions[currentIndex + 1];
       }
     }
@@ -294,15 +298,15 @@ export const PortalPage: React.FC = () => {
       u.includes('detectportal') ||
       u.includes('clients3.google.com');
 
-    if (targetUrlParam && !isProbeUrl(targetUrlParam)) {
-      return targetUrlParam;
+    if (isSafeHttpUrl(targetUrlParam) && !isProbeUrl(targetUrlParam)) {
+      return targetUrlParam.trim();
     }
     return 'https://dichvucong.haiphong.gov.vn/';
   }, [targetUrlParam]);
 
   const buildExcapUrl = (sessionToken?: string, forceLocal = false, overrideDest?: string) => {
-    const finalDest = overrideDest || targetDestination;
-    let baseLogin = rawLoginUrl || 'http://192.168.80.1:8080/gwn_login';
+    const finalDest = isSafeHttpUrl(overrideDest) ? overrideDest.trim() : targetDestination;
+    let baseLogin = isSafeHttpUrl(rawLoginUrl) ? rawLoginUrl.trim() : 'http://192.168.80.1:8080/gwn_login';
     if (forceLocal || baseLogin.includes('cwp.gwnportal.cloud')) {
       baseLogin = localRouterLoginUrl;
     }
@@ -313,12 +317,15 @@ export const PortalPage: React.FC = () => {
   };
 
   const executePostAuthRedirect = (overrideDest?: string) => {
+    const safeDest = isSafeHttpUrl(overrideDest) ? overrideDest.trim() : targetDestination;
     const isFromRouter = Boolean(rawLoginUrl || rawMac || gwAddressParam || excapDirectUrl || apMacParam);
     if (isFromRouter) {
-      const excapUrl = buildExcapUrl(connectedSession?.sessionToken, false, overrideDest);
-      window.location.href = excapUrl;
-    } else {
-      window.location.href = overrideDest || targetDestination;
+      const excapUrl = buildExcapUrl(connectedSession?.sessionToken, false, safeDest);
+      if (isSafeHttpUrl(excapUrl)) {
+        window.location.href = excapUrl;
+      }
+    } else if (isSafeHttpUrl(safeDest)) {
+      window.location.href = safeDest;
     }
   };
 
@@ -1256,9 +1263,9 @@ export const PortalPage: React.FC = () => {
                   )}
                 </button>
 
-                {activeCampaign.actionUrl && (
+                {isSafeHttpUrl(activeCampaign.actionUrl) && (
                   <a
-                    href={activeCampaign.actionUrl}
+                    href={activeCampaign.actionUrl.trim()}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold transition cursor-pointer"

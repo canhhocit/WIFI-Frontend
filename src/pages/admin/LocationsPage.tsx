@@ -20,7 +20,7 @@ import {
   Cpu
 } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
-import { LocationDto, CreateLocationRequest, UpdateLocationRequest, AdminUnitDto, LocationGroupDto } from '../../types/models';
+import { EntityId, LocationDto, CreateLocationRequest, UpdateLocationRequest, AdminUnitDto, LocationGroupDto } from '../../types/models';
 import { Modal } from '../../components/Modal';
 import { AlertBanner } from '../../components/AlertBanner';
 import { ExcelImportModal } from '../../components/ExcelImportModal';
@@ -48,7 +48,7 @@ export const LocationsPage: React.FC = () => {
   const [locations, setLocations] = useState<LocationDto[]>([]);
   const [districts, setDistricts] = useState<AdminUnitDto[]>([]);
   const [adminUnits, setAdminUnits] = useState<AdminUnitDto[]>([]);
-  const [createdNotification, setCreatedNotification] = useState<{ id: number; name: string } | null>(null);
+  const [createdNotification, setCreatedNotification] = useState<{ id: EntityId; name: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedAdminUnit, setSelectedAdminUnit] = useState<string>('');
@@ -273,7 +273,7 @@ export const LocationsPage: React.FC = () => {
         name: formData.name.trim(),
         address: formData.address.trim() || undefined,
         description: formData.description.trim() || undefined,
-        adminUnitId: formData.adminUnitId ? Number(formData.adminUnitId) : undefined,
+        adminUnitId: formData.adminUnitId || undefined,
         latitude: formData.latitude !== '' ? Number(formData.latitude) : undefined,
         longitude: formData.longitude !== '' ? Number(formData.longitude) : undefined,
         ispName: formData.ispProvider.trim() || undefined,
@@ -312,7 +312,7 @@ export const LocationsPage: React.FC = () => {
         name: formData.name.trim(),
         address: formData.address.trim() || undefined,
         description: formData.description.trim() || undefined,
-        adminUnitId: formData.adminUnitId ? Number(formData.adminUnitId) : undefined,
+        adminUnitId: formData.adminUnitId || undefined,
         latitude: formData.latitude !== '' ? Number(formData.latitude) : undefined,
         longitude: formData.longitude !== '' ? Number(formData.longitude) : undefined,
         ispName: formData.ispProvider.trim() || undefined,
@@ -355,7 +355,7 @@ export const LocationsPage: React.FC = () => {
   };
 
   const filteredLocations = locations.filter((loc) => {
-    if (selectedAdminUnit && loc.adminUnitId !== Number(selectedAdminUnit)) {
+    if (selectedAdminUnit && String(loc.adminUnitId ?? '') !== String(selectedAdminUnit)) {
       return false;
     }
 

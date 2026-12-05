@@ -87,6 +87,7 @@ const optimizeImage = (
     };
 
     img.onerror = () => {
+      URL.revokeObjectURL(url);
       resolve({ file, width: 0, height: 0, sizeKb: Math.round(file.size / 1024), wasCompressed: false });
     };
 
@@ -115,6 +116,14 @@ export const ImageUploadInput: React.FC<ImageUploadInputProps> = ({
   useEffect(() => {
     setPreviewError(false);
   }, [value, localPreview]);
+
+  useEffect(() => {
+    return () => {
+      if (localPreview && localPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(localPreview);
+      }
+    };
+  }, [localPreview]);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

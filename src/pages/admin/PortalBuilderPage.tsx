@@ -38,7 +38,7 @@ import {
   Clock3,
 } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
-import { PortalTemplateDto, LocationDto, PortalTemplateVersionDto, PortalInitResponse } from '../../types/models';
+import { EntityId, PortalTemplateDto, LocationDto, PortalTemplateVersionDto, PortalInitResponse } from '../../types/models';
 import { AlertBanner } from '../../components/AlertBanner';
 import { ImageUploadInput } from '../../components/ImageUploadInput';
 import { Toast } from '../../components/Toast';
@@ -89,7 +89,7 @@ export const PortalBuilderPage: React.FC = () => {
 
   // Per-Location Customization State
   const [locations, setLocations] = useState<LocationDto[]>([]);
-  const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
+  const [selectedLocationId, setSelectedLocationId] = useState<EntityId | null>(null);
   const [selectedLocation, setSelectedLocation] = useState<LocationDto | null>(null);
   const [locFormData, setLocFormData] = useState({
     welcomeMessage: '',
@@ -307,10 +307,10 @@ export const PortalBuilderPage: React.FC = () => {
     }
   };
 
-  const handleSelectLocation = (locId: number) => {
+  const handleSelectLocation = (locId: EntityId) => {
     if (savedLocFormData && JSON.stringify(locFormData) !== JSON.stringify(savedLocFormData) && !window.confirm('Bạn có thay đổi chưa lưu. Bỏ thay đổi và chuyển sang điểm phát khác?')) return;
     setSelectedLocationId(locId);
-    const found = locations.find((l) => l.id === locId);
+    const found = locations.find((l) => String(l.id) === String(locId));
     if (found) {
       setSelectedLocation(found);
       setLocFormData({
@@ -1066,7 +1066,7 @@ export const PortalBuilderPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <select
                       value={selectedLocationId || ''}
-                      onChange={(e) => handleSelectLocation(Number(e.target.value))}
+                      onChange={(e) => handleSelectLocation(e.target.value)}
                       className="flex-1 min-w-0 px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#004b87]/20 focus:border-[#004b87]"
                       aria-label="Chọn điểm phát sóng"
                     >
@@ -1267,7 +1267,7 @@ export const PortalBuilderPage: React.FC = () => {
                   </span>
                   <select
                     value={selectedLocationId || ''}
-                    onChange={(e) => handleSelectLocation(Number(e.target.value))}
+                    onChange={(e) => handleSelectLocation(e.target.value)}
                     className="px-2 py-0.5 rounded border border-slate-300 bg-slate-50 hover:bg-white text-[11px] font-bold text-slate-800 max-w-[170px] sm:max-w-[210px] truncate focus:outline-none focus:border-[#ee0033] cursor-pointer"
                     title="Chọn Nhà văn hóa để xem trước trực quan"
                   >

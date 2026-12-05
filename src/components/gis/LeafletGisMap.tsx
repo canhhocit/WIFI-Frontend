@@ -105,7 +105,7 @@ export const LeafletGisMap: React.FC<LeafletGisMapProps> = ({
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const heatmapLayerRef = useRef<L.LayerGroup | null>(null);
   const measureLayerRef = useRef<L.LayerGroup | null>(null);
-  const markersMapRef = useRef<Map<number, L.Marker>>(new Map());
+  const markersMapRef = useRef<Map<string | number, L.Marker>>(new Map());
   const tileLayersRef = useRef<Record<GisBasemap, L.TileLayer>>({} as any);
 
   // Lưu tùy chọn chế độ bản đồ (mặc định lấy Google Vệ tinh từ bandoso)

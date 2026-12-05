@@ -13,7 +13,7 @@ import {
   ListChecks,
 } from 'lucide-react';
 import { adminApi } from '../api/adminApi';
-import { NetworkDeviceDto } from '../types/models';
+import { EntityId, NetworkDeviceDto } from '../types/models';
 import { QrCodeScannerModal } from './QrCodeScannerModal';
 
 interface Props {
@@ -39,7 +39,7 @@ export const DeviceSwapModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, d
   const [loadingList, setLoadingList] = useState(false);
   const [assignFilter, setAssignFilter] = useState<AssignFilter>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedNewDeviceId, setSelectedNewDeviceId] = useState<number | null>(null);
+  const [selectedNewDeviceId, setSelectedNewDeviceId] = useState<EntityId | null>(null);
 
   const [oldDeviceAction, setOldDeviceAction] = useState<'DECOMMISSION' | 'UNASSIGN'>('DECOMMISSION');
 

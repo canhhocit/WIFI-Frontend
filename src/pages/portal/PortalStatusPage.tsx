@@ -51,12 +51,18 @@ export const PortalStatusPage: React.FC = () => {
   useEffect(() => {
     if (session?.status === 'AUTHORIZED' && session.remainingSeconds > 0) {
       setRemainingSec(session.remainingSeconds);
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
 
       timerRef.current = setInterval(() => {
         setRemainingSec((prev) => {
           if (prev <= 1) {
-            clearInterval(timerRef.current);
+            if (timerRef.current) {
+              clearInterval(timerRef.current);
+              timerRef.current = null;
+            }
             loadStatus();
             return 0;
           }
@@ -64,8 +70,19 @@ export const PortalStatusPage: React.FC = () => {
         });
       }, 1000);
     } else {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
       setRemainingSec(0);
     }
+
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
   }, [session]);
 
   const loadStatus = async () => {
@@ -402,9 +419,9 @@ export const PortalStatusPage: React.FC = () => {
                 </div>
 
                 <div className="pt-2 flex flex-wrap items-center gap-3">
-                  {session.activeCampaign.actionUrl ? (
+                  {session.activeCampaign.actionUrl && /^https?:\/\//i.test(session.activeCampaign.actionUrl.trim()) ? (
                     <a
-                      href={session.activeCampaign.actionUrl}
+                      href={session.activeCampaign.actionUrl.trim()}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-2 px-4 py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 rounded text-xs font-black transition shadow-sm cursor-pointer uppercase tracking-wide"

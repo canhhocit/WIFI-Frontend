@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import {
+  EntityId,
   SurveyDto,
   SurveyQuestionDto,
   SurveyResponseDto,
@@ -99,7 +100,7 @@ export const SurveysPage: React.FC = () => {
   const [responseSize, setResponseSize] = useState(10);
   const [responseTotalPages, setResponseTotalPages] = useState(1);
   const [responseTotalElements, setResponseTotalElements] = useState(0);
-  const [filterLocationId, setFilterLocationId] = useState<number | undefined>(undefined);
+  const [filterLocationId, setFilterLocationId] = useState<string | undefined>(undefined);
 
   // Text feedback search state
   const [feedbackSearch, setFeedbackSearch] = useState('');
@@ -189,7 +190,7 @@ export const SurveysPage: React.FC = () => {
     const hasBackwardBranch = updated.some((question, questionIndex) =>
       question.branchingRules.some((rule) => {
         if (rule.nextQuestionId == null) return false;
-        const destinationIndex = indexByDraftId.get(rule.nextQuestionId);
+        const destinationIndex = indexByDraftId.get(Number(rule.nextQuestionId));
         return destinationIndex != null && destinationIndex <= questionIndex;
       }),
     );
@@ -249,7 +250,7 @@ export const SurveysPage: React.FC = () => {
     setCreating(true);
     try {
       const payloadQuestions: SurveyQuestionDto[] = questions.map((q, idx) => ({
-        id: q.draftId,
+        id: q.draftId > 0 ? q.draftId : undefined,
         questionText: q.questionText.trim(),
         questionType: q.questionType,
         optionsJson:
@@ -262,7 +263,6 @@ export const SurveysPage: React.FC = () => {
       }));
 
       await adminApi.createSurvey({
-        id: 0,
         title: newSurveyTitle.trim(),
         description: newSurveyDesc.trim() || undefined,
         maxResponsesQuota: Number(newSurveyQuota),
@@ -316,8 +316,8 @@ export const SurveysPage: React.FC = () => {
     }
   };
 
-  const loadResponsesWithFilter = async (locId?: number, page = 0, size = responseSize) => {
-    if (!selectedSurveyForResponses) return;
+  const loadResponsesWithFilter = async (locId?: string, page = 0, size = responseSize) => {
+    if (!selectedSurveyForResponses || !selectedSurveyForResponses.id) return;
     setLoadingResponses(true);
     try {
       const data = await adminApi.getSurveyResponses(selectedSurveyForResponses.id, locId, page, size);
@@ -333,7 +333,7 @@ export const SurveysPage: React.FC = () => {
   };
 
   const handleLocationFilterChange = (locIdStr: string) => {
-    const locId = locIdStr ? Number(locIdStr) : undefined;
+    const locId = locIdStr || undefined;
     setFilterLocationId(locId);
     loadResponsesWithFilter(locId, 0, responseSize);
   };
@@ -384,7 +384,7 @@ export const SurveysPage: React.FC = () => {
   };
 
   // Helper: Decode answer JSON value safely
-  const decodeAnswerValue = (answersJson: string, questionId?: number): string => {
+  const decodeAnswerValue = (answersJson: string, questionId?: EntityId): string => {
     if (!questionId) return '—';
     try {
       const map = JSON.parse(answersJson);
@@ -402,7 +402,7 @@ export const SurveysPage: React.FC = () => {
     if (!analytics) return [];
     const items: Array<{
       questionText: string;
-      responseId: number;
+      responseId: EntityId;
       locationName: string;
       clientMac: string;
       submittedAt: string;

@@ -32,7 +32,7 @@ export const SessionsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Filters
-  const [selectedLocation, setSelectedLocation] = useState<number | undefined>(undefined);
+  const [selectedLocation, setSelectedLocation] = useState<string | undefined>(undefined);
   const [selectedStatus, setSelectedStatus] = useState<SessionStatus | undefined>(undefined);
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
@@ -273,7 +273,7 @@ export const SessionsPage: React.FC = () => {
           <select
             value={selectedLocation ?? ''}
             onChange={(e) => {
-              setSelectedLocation(e.target.value ? Number(e.target.value) : undefined);
+              setSelectedLocation(e.target.value || undefined);
               setPage(0);
             }}
             className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-[#004b87] focus:border-[#004b87] bg-white text-slate-700 font-medium cursor-pointer"
